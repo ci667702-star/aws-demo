@@ -17,11 +17,13 @@ import { ImportDialog } from "@/components/app/import-dialog";
 import { Alert } from "@/components/console/ui/alert";
 import { Button, ButtonDropdown } from "@/components/console/ui/button";
 import { BaseFormField as FormField, TextInput, Tiles } from "@/components/console/ui/form-base";
-import { Container, ContainerHeader, ExpandableSection, PageHeader, SpaceBetween } from "@/components/console/ui/layout";
+import { Brief } from "@/components/console/ui/footnote";
+import { Container, ContainerHeader, PageHeader, SpaceBetween } from "@/components/console/ui/layout";
 import { DeleteModal, Modal } from "@/components/console/ui/overlay";
 import { TUTORIAL_TOPIC_LIST, TUTORIAL_TOPICS, type TutorialTopicId } from "@/components/console/tutorial/tutorial-topics";
 import { ResourceTable } from "@/components/console/ui/table";
 import { Badge } from "@/components/console/ui/status";
+import { Tabs } from "@/components/console/ui/tabs";
 import type { Project } from "@/lib/engine/resource-models";
 import { LABS } from "@/lib/labs/labs";
 import { SAMPLES } from "@/lib/project/samples";
@@ -138,7 +140,10 @@ function DashboardContent() {
 
       <PageHeader
         title="AWSP"
-        description="AWS 콘솔과 비슷한 화면에서 네트워크와 서버를 직접 만들고 통신을 분석해 보는 학습용 시뮬레이터입니다. 실제 AWS 계정·자격 증명·요금을 쓰지 않으며, 모든 결과는 이 브라우저 안에서 계산되는 가상 결과입니다."
+        // 실제 AWS를 쓰지 않는다는 안내는 각주로 접지 않고 늘 보이게 둔다 (글자열이 아닌 요소로 넘기면 첫 문장만 남기지 않는다)
+        description={
+          <>{"AWS 콘솔과 비슷한 화면에서 네트워크와 서버를 직접 만들고 통신을 분석해 보는 학습용 시뮬레이터입니다. 실제 AWS 계정·자격 증명·요금을 쓰지 않으며, 모든 결과는 이 브라우저 안에서 계산되는 가상 결과입니다."}</>
+        }
       />
 
       <QuickStart compact={hasProjects} onStart={startTopic} />
@@ -205,103 +210,7 @@ function DashboardContent() {
         />
       )}
 
-      <Container
-        header={
-          <ContainerHeader
-            title="따라하기"
-            description="이런 분께: 안내를 받으며 한 단계씩 만들어 보고 싶은 분. 주제를 고르면 빈 샌드박스가 만들어지고, 오른쪽 안내 패널이 할 일을 알려 주며 설정이 맞으면 '완료'로 표시합니다."
-          />
-        }
-      >
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {TUTORIAL_TOPIC_LIST.map((t) => (
-            <li key={t.id}>
-              <button
-                type="button"
-                onClick={() => startTopic(t.id as TutorialTopicId)}
-                className="group flex h-full w-full flex-col gap-1.5 rounded-xl border border-aws-border p-4 text-left hover:border-aws-link hover:bg-aws-surface-2"
-                data-testid="topic-card"
-              >
-                <span className="flex items-start justify-between gap-2">
-                  <span className="font-bold text-aws-text group-hover:text-aws-link">{t.title}</span>
-                  <Badge>약 {t.minutes}분</Badge>
-                </span>
-                <span className="flex-1 text-[13px] leading-relaxed text-aws-text-2">{t.description}</span>
-                <span className="inline-flex items-center gap-1 text-sm font-bold text-aws-link">
-                  시작하기 <ArrowRight className="size-4" aria-hidden />
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Container>
-
-      <Container
-        header={
-          <ContainerHeader
-            title="실습 문제"
-            description="이런 분께: 목표만 보고 방법은 스스로 찾아보고 싶은 분. 실습을 시작하면 빈 샌드박스가 만들어지고, 단계별 목표의 완료 여부를 실제 설정과 분석 결과로 자동 판정합니다."
-          />
-        }
-      >
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {LABS.map((lab) => (
-            <li key={lab.id} className="flex flex-col gap-2 rounded-xl border border-aws-border p-4" data-testid="lab-card">
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-bold">
-                  {lab.order}. {lab.title}
-                </p>
-                <Badge color="blue">{lab.level}</Badge>
-              </div>
-              <p className="flex-1 text-[13px] text-aws-text-2">{lab.summary}</p>
-              {lab.id === "lab-5-security" && <p className="text-xs text-aws-warning">문제를 찾아 고치는 실습이라 잘못된 구성이 미리 만들어집니다.</p>}
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  onClick={() => {
-                    const id = useProjectStore.getState().startLab(lab.id, "console");
-                    if (id) open(id, "console", "#/?tools=labs");
-                  }}
-                >
-                  실습 시작
-                </Button>
-                <Button
-                  variant="link"
-                  onClick={() => {
-                    const id = useProjectStore.getState().startLab(lab.id, "easy");
-                    if (id) open(id, "easy");
-                  }}
-                >
-                  쉬운 모드로 시작
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Container>
-
-      <ExpandableSection variant="container" header="예시 구경하기 (완성된 구성)">
-        <SpaceBetween size="m">
-          <p className="text-sm text-aws-text-2">이런 분께: 직접 만들기 전에 완성된 구성을 먼저 보고 싶은 분. 예시를 열면 구성이 모두 갖춰진 새 샌드박스가 만들어집니다.</p>
-          <ul className="grid gap-4 md:grid-cols-3">
-            {SAMPLES.map((s) => (
-              <li key={s.id} className="flex flex-col gap-2 rounded-xl border border-aws-border p-4">
-                <p className="font-bold">{s.title}</p>
-                <p className="flex-1 text-[13px] text-aws-text-2">{s.description}</p>
-                <div>
-                  <Button
-                    onClick={() => {
-                      const id = useProjectStore.getState().createFromSample(s.id);
-                      if (id) open(id, "console", "#/map");
-                    }}
-                  >
-                    예시 열기
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </SpaceBetween>
-      </ExpandableSection>
+      <PracticePicker onStartTopic={startTopic} open={open} />
 
       {!hasProjects && (
         <Container
@@ -443,13 +352,151 @@ function CreateSandboxModal({ open, count, onClose, onCreate }: { open: boolean;
   );
 }
 
+type PracticeTab = "tutorials" | "labs" | "samples";
+
+/** 탭 위의 한 줄 안내: 누구에게 맞는지만 보이고, 어떻게 진행되는지는 각주로 */
+function WhoFor({ text }: { text: string }) {
+  return (
+    <p className="mb-4 text-[15px] text-aws-text-2">
+      <Brief text={text} minLength={0} />
+    </p>
+  );
+}
+
+/**
+ * 연습 고르기: 따라하기 · 실습 문제 · 예시를 한 화면에 모두 펼치지 않고 탭으로 나눈다.
+ * 카드 설명은 첫 문장만 보이고 나머지는 각주로 옮긴다. 카드 전체를 눌러도 시작된다 (시작 버튼을 카드 크기로 넓힘).
+ */
+function PracticePicker({ onStartTopic, open }: { onStartTopic: (topicId: TutorialTopicId) => void; open: (id: string, mode: Mode, hash?: string) => void }) {
+  const [tab, setTab] = useState<PracticeTab>("tutorials");
+  return (
+    <Container header={<ContainerHeader title="연습 고르기" />}>
+      <Tabs
+        ariaLabel="연습 방법"
+        activeId={tab}
+        onChange={(id) => setTab(id as PracticeTab)}
+        tabs={[
+          {
+            id: "tutorials",
+            label: `따라하기 (${TUTORIAL_TOPIC_LIST.length})`,
+            content: (
+              <>
+                <WhoFor text="안내를 받으며 한 단계씩 만들어 봅니다. 주제를 고르면 빈 샌드박스가 만들어지고, 오른쪽 안내 패널이 할 일을 알려 주며 설정이 맞으면 '완료'로 표시합니다." />
+                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {TUTORIAL_TOPIC_LIST.map((t) => (
+                    <li
+                      key={t.id}
+                      className="group relative flex h-full flex-col gap-1.5 rounded-xl border border-aws-border p-4 hover:border-aws-link hover:bg-aws-surface-2"
+                      data-testid="topic-card"
+                    >
+                      <span className="flex items-start justify-between gap-2">
+                        <span className="font-bold text-aws-text group-hover:text-aws-link">{t.title}</span>
+                        <Badge>약 {t.minutes}분</Badge>
+                      </span>
+                      <p className="flex-1 text-[13px] leading-relaxed text-aws-text-2">
+                        <Brief text={t.description} minLength={0} />
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => onStartTopic(t.id as TutorialTopicId)}
+                        aria-label={`${t.title} 시작하기`}
+                        className="inline-flex w-fit items-center gap-1 text-sm font-bold text-aws-link outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-aws-focus"
+                      >
+                        시작하기 <ArrowRight className="size-4" aria-hidden />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ),
+          },
+          {
+            id: "labs",
+            label: `실습 문제 (${LABS.length})`,
+            content: (
+              <>
+                <WhoFor text="목표만 보고 방법은 스스로 찾아봅니다. 실습을 시작하면 빈 샌드박스가 만들어지고, 단계별 목표의 완료 여부를 실제 설정과 분석 결과로 자동 판정합니다." />
+                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {LABS.map((lab) => (
+                    <li key={lab.id} className="flex flex-col gap-2 rounded-xl border border-aws-border p-4" data-testid="lab-card">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-bold">
+                          {lab.order}. {lab.title}
+                        </p>
+                        <Badge color="blue">{lab.level}</Badge>
+                      </div>
+                      <p className="flex-1 text-[13px] text-aws-text-2">
+                        <Brief text={lab.summary} minLength={0} />
+                      </p>
+                      {lab.id === "lab-5-security" && <p className="text-xs text-aws-warning">문제를 찾아 고치는 실습이라 잘못된 구성이 미리 만들어집니다.</p>}
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          onClick={() => {
+                            const id = useProjectStore.getState().startLab(lab.id, "console");
+                            if (id) open(id, "console", "#/?tools=labs");
+                          }}
+                        >
+                          실습 시작
+                        </Button>
+                        <Button
+                          variant="link"
+                          onClick={() => {
+                            const id = useProjectStore.getState().startLab(lab.id, "easy");
+                            if (id) open(id, "easy");
+                          }}
+                        >
+                          쉬운 모드로 시작
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ),
+          },
+          {
+            id: "samples",
+            label: `예시 구경하기 (${SAMPLES.length})`,
+            content: (
+              <>
+                <WhoFor text="직접 만들기 전에 완성된 구성을 먼저 둘러봅니다. 예시를 열면 구성이 모두 갖춰진 새 샌드박스가 만들어집니다." />
+                <ul className="grid gap-4 md:grid-cols-3">
+                  {SAMPLES.map((s) => (
+                    <li key={s.id} className="flex flex-col gap-2 rounded-xl border border-aws-border p-4">
+                      <p className="font-bold">{s.title}</p>
+                      <p className="flex-1 text-[13px] text-aws-text-2">
+                        <Brief text={s.description} minLength={0} />
+                      </p>
+                      <div>
+                        <Button
+                          onClick={() => {
+                            const id = useProjectStore.getState().createFromSample(s.id);
+                            if (id) open(id, "console", "#/map");
+                          }}
+                        >
+                          예시 열기
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ),
+          },
+        ]}
+      />
+    </Container>
+  );
+}
+
 /** 맨 위의 시작 버튼. 샌드박스가 이미 있으면(다시 온 사람) 한 줄로 줄인다 */
 function QuickStart({ compact, onStart }: { compact: boolean; onStart: (topicId: TutorialTopicId) => void }) {
   if (compact) {
     return (
       <section aria-label="처음이라면" className="flex flex-wrap items-center gap-3 rounded-2xl border border-aws-link/30 bg-aws-info-bg px-5 py-3" data-testid="quick-start">
         <GraduationCap className="size-5 shrink-0 text-aws-link" aria-hidden />
-        <p className="min-w-0 flex-1 text-[15px] text-aws-text">처음이라면 안내를 따라 첫 웹 서버를 만들어 보세요. 단계마다 할 일을 알려 줍니다.</p>
+        {/* 좁은 화면에서는 글이 한 줄에 네댓 글자로 눌리지 않도록 버튼을 다음 줄로 내린다 */}
+        <p className="min-w-0 flex-[1_1_16rem] text-[15px] text-aws-text">처음이라면 안내를 따라 첫 웹 서버를 만들어 보세요. 단계마다 할 일을 알려 줍니다.</p>
         <Button variant="primary" onClick={() => onStart("first-web-server")}>
           첫 웹 서버 따라하기 시작
         </Button>
@@ -465,8 +512,9 @@ function QuickStart({ compact, onStart }: { compact: boolean; onStart: (topicId:
             처음이라면 여기서 시작하세요
           </h2>
           <p className="max-w-2xl text-[15px] leading-relaxed text-aws-text-2">
-            버튼 하나로 연습용 샌드박스가 만들어지고, 화면 오른쪽 안내가 첫 웹 서버를 만드는 과정을 한 단계씩 알려 줍니다. 약 {TUTORIAL_TOPICS["first-web-server"].minutes}분 걸리며, 단계마다 실제
-            설정이 맞는지 확인해 &apos;완료&apos;로 표시합니다.
+            <Brief
+              text={`버튼 하나로 연습용 샌드박스가 만들어지고, 화면 오른쪽 안내가 첫 웹 서버를 만드는 과정을 한 단계씩 알려 줍니다. 약 ${TUTORIAL_TOPICS["first-web-server"].minutes}분 걸리며, 단계마다 실제 설정이 맞는지 확인해 '완료'로 표시합니다.`}
+            />
           </p>
           <p className="text-[13px] text-aws-text-2">VPC → 서브넷 → 인터넷 게이트웨이 → 라우팅 → 보안 그룹 → EC2 → 통신 확인</p>
         </div>

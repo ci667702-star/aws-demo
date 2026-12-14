@@ -167,6 +167,7 @@ test("AWS처럼 잘못된 입력과 의존성 있는 삭제를 오류 코드로 
 
 test("실습을 시작하면 빈 샌드박스와 실습 패널이 열리고 진행 상황을 판정한다", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("tab", { name: /실습 문제/ }).click();
   await page.getByTestId("lab-card").first().getByRole("button", { name: "실습 시작" }).click();
   await expect(page.getByTestId("lab-guide")).toBeVisible();
   await expect(page.getByTestId("lab-progress")).toHaveText("0/7 단계");
@@ -234,7 +235,7 @@ test("IAM 가상 액세스 키를 발급하고, S3 버킷을 정적 웹 사이�
 
 test("리소스 설명 패널: 선택한 리소스의 설명·설정 도움말을 보여 주고, 도움말이 화면 밖으로 나가지 않는다", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /예시 구경하기/ }).click();
+  await page.getByRole("tab", { name: /예시 구경하기/ }).click();
   await page.getByRole("button", { name: "예시 열기" }).first().click();
   await expect(page).toHaveURL(/\/console\/proj-/);
   const projectId = new URL(page.url()).pathname.split("/")[2];
@@ -346,7 +347,7 @@ test("튜토리얼은 '다음'을 눌러야 넘어가고, 화면도 자동으로
 
 test("NAT 인스턴스 예시: 리소스 맵 범례·선택 강조, 프라이빗 서버의 외부 통신, 소스/대상 확인을 켜면 막히는 이유", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /예시 구경하기/ }).click();
+  await page.getByRole("tab", { name: /예시 구경하기/ }).click();
   await page.getByRole("button", { name: "예시 열기" }).nth(3).click();
   await expect(page.getByTestId("resource-map")).toBeVisible();
   await expect(page.getByTestId("node-nat-instance")).toBeVisible();
@@ -581,7 +582,7 @@ test("Lambda 튜토리얼: 함수를 만들어 테스트하고, 일정으로 호
 
 test("서버리스 예시: 세 함수가 모두 성공하고, 테스트 이벤트가 EC2 중지 규칙과 일치한다", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /예시 구경하기/ }).click();
+  await page.getByRole("tab", { name: /예시 구경하기/ }).click();
   await page.getByRole("button", { name: "예시 열기" }).nth(4).click();
   await expect(page.getByTestId("resource-map")).toBeVisible();
   await expect(page.getByTestId("node-attendance-report")).toBeVisible();

@@ -4,6 +4,7 @@ import { BookOpenCheck, CircleCheck, Circle, GraduationCap, Shapes } from "lucid
 import Link from "next/link";
 import { cn } from "cn";
 import { useMemo } from "react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { estimateCost } from "@/lib/engine/cost-engine";
 import { firstWebServerSteps } from "@/lib/project/first-steps";
 import { useGuidePrefs } from "@/lib/store/guide-prefs";
@@ -15,6 +16,7 @@ import { href } from "../router";
 import { NAV_GROUPS } from "../shell/navigation";
 import { StartTutorialButton } from "../tutorial/tutorial-menu";
 import { Button } from "../ui/button";
+import { Brief } from "../ui/footnote";
 import { Container, ContainerHeader, PageHeader, SpaceBetween } from "../ui/layout";
 import { InfoLink } from "../ui/links";
 import { StatusIndicator } from "../ui/status";
@@ -28,6 +30,8 @@ export function ConsoleHomePage() {
 
   const steps = firstWebServerSteps(project, topo);
   const doneCount = steps.filter((s) => s.done).length;
+  // 설명은 다음에 할 단계만 펼쳐 두고, 나머지 단계는 마우스를 올리면 보인다
+  const nextIndex = steps.findIndex((s) => !s.done);
   const nextHidden = useGuidePrefs((s) => !!s.nextStepHidden[projectId]);
 
   return (
@@ -43,7 +47,9 @@ export function ConsoleHomePage() {
           <GraduationCap className="size-7 text-aws-link" aria-hidden />
           <div>
             <h2 className="text-lg font-bold">따라하기</h2>
-            <p className="mt-1 text-[15px] text-aws-text-2">화면 오른쪽 안내가 한 단계씩 알려 줍니다. 처음이라면 &apos;첫 웹 서버 만들기&apos;부터 시작하세요.</p>
+            <p className="mt-1 text-[15px] text-aws-text-2">
+              <Brief text="화면 오른쪽 안내가 한 단계씩 알려 줍니다. 처음이라면 '첫 웹 서버 만들기'부터 시작하세요." minLength={0} />
+            </p>
           </div>
           <div className="mt-auto flex flex-wrap items-center gap-2">
             <StartTutorialButton tutorialId="first-web-server" variant="primary" />
@@ -54,7 +60,9 @@ export function ConsoleHomePage() {
           <BookOpenCheck className="size-7 text-aws-success" aria-hidden />
           <div>
             <h2 className="text-lg font-bold">실습 문제</h2>
-            <p className="mt-1 text-[15px] text-aws-text-2">목표만 주어지고 방법은 스스로 찾는 5가지 연습입니다. 설정이 맞으면 단계가 자동으로 완료됩니다.</p>
+            <p className="mt-1 text-[15px] text-aws-text-2">
+              <Brief text="목표만 주어지고 방법은 스스로 찾는 5가지 연습입니다. 설정이 맞으면 단계가 자동으로 완료됩니다." minLength={0} />
+            </p>
           </div>
           <div className="mt-auto">
             <Button onClick={openLabs}>실습 문제 목록 열기</Button>
@@ -64,7 +72,9 @@ export function ConsoleHomePage() {
           <Shapes className="size-7 text-aws-warning" aria-hidden />
           <div>
             <h2 className="text-lg font-bold">쉬운 모드</h2>
-            <p className="mt-1 text-[15px] text-aws-text-2">같은 샌드박스를 그림으로 봅니다. 리소스를 끌어다 놓고 선으로 연결해 설계할 수 있습니다.</p>
+            <p className="mt-1 text-[15px] text-aws-text-2">
+              <Brief text="같은 샌드박스를 그림으로 봅니다. 리소스를 끌어다 놓고 선으로 연결해 설계할 수 있습니다." minLength={0} />
+            </p>
           </div>
           <div className="mt-auto">
             <Link href={`/projects/${projectId}`} className="inline-flex h-9 items-center rounded-full border-2 border-aws-link px-4 text-sm font-bold text-aws-link hover:bg-aws-info-bg">
@@ -80,7 +90,7 @@ export function ConsoleHomePage() {
           header={
             <ContainerHeader
               title={`직접 만들어 보기 (${doneCount}/${steps.length})`}
-              description="앱이 미리 만들어 두는 리소스는 없습니다. 아래 순서대로 하나씩 만들면 인터넷에서 접속되는 웹 서버가 완성됩니다. 다른 화면에서도 위쪽 '다음 할 일' 줄이 이 순서를 알려 줍니다."
+              description="아래 순서대로 하나씩 만들면 인터넷에서 접속되는 웹 서버가 완성됩니다. 앱이 미리 만들어 두는 리소스는 없습니다. 다른 화면에서도 위쪽 '다음 할 일' 줄이 이 순서를 알려 줍니다. AWS 계정처럼 기본 VPC로 빠르게 시작하려면 VPC 목록의 '작업 → 기본 VPC 생성'을 고르세요."
               actions={
                 nextHidden ? (
                   <Button variant="link" onClick={() => useGuidePrefs.getState().setNextStepHidden(projectId, false)}>
@@ -91,28 +101,40 @@ export function ConsoleHomePage() {
             />
           }
         >
-          <ol className="space-y-1">
-            {steps.map((s, i) => (
-              <li key={i}>
-                <a href={href(s.consolePath)} className="flex items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-aws-surface-2">
+          <ol className="space-y-0.5">
+            {steps.map((s, i) => {
+              const isNext = i === nextIndex;
+              const link = (
+                <a
+                  href={href(s.consolePath)}
+                  className={cn("flex items-start gap-3 rounded-xl px-3 hover:bg-aws-surface-2", isNext ? "bg-aws-info-bg py-2.5" : "py-1.5")}
+                  aria-current={isNext ? "step" : undefined}
+                >
                   {s.done ? <CircleCheck className="mt-0.5 size-5 shrink-0 text-aws-success" aria-label="완료" /> : <Circle className="mt-0.5 size-5 shrink-0 text-aws-text-3" aria-label="미완료" />}
                   <span>
                     <span className={cn("block text-[15px] font-bold", s.done ? "text-aws-text-2" : "text-aws-link")}>
                       {i + 1}. {s.title}
                     </span>
-                    <span className="block text-sm text-aws-text-2">{s.detail}</span>
+                    {isNext && <span className="block text-sm text-aws-text-2">{s.detail}</span>}
                   </span>
                 </a>
-              </li>
-            ))}
+              );
+              return (
+                <li key={i}>
+                  {isNext ? (
+                    link
+                  ) : (
+                    <Tooltip>
+                      <TooltipTrigger asChild>{link}</TooltipTrigger>
+                      <TooltipContent side="right" className="max-w-72">
+                        {s.detail}
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
+                </li>
+              );
+            })}
           </ol>
-          <p className="mt-3 text-sm text-aws-text-2">
-            AWS 계정처럼 기본 VPC로 빠르게 시작하려면 VPC 목록의{" "}
-            <a href={href("/vpc/vpcs")} className="text-aws-link hover:underline">
-              작업 → 기본 VPC 생성
-            </a>
-            을 고르세요.
-          </p>
         </Container>
         <Container header={<ContainerHeader title="내 샌드박스 상태" />}>
           <SpaceBetween size="m">
@@ -136,19 +158,28 @@ export function ConsoleHomePage() {
         </Container>
       </div>
 
-      <Container header={<ContainerHeader title="서비스" description="왼쪽 메뉴에서도 모든 서비스를 볼 수 있습니다." />}>
-        <div className="grid gap-4 @xl/main:grid-cols-2 @3xl/main:grid-cols-4">
+      <Container header={<ContainerHeader title="서비스" />}>
+        {/* 서비스 설명은 카드에 마우스를 올리면 보인다 (왼쪽 메뉴와 같은 내용이라 펼쳐 두지 않는다) */}
+        <div className="grid gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-4">
           {NAV_GROUPS.map((g) => {
             const total = g.items.reduce((sum, i) => sum + (i.count?.(topo, project) ?? 0), 0);
             return (
-              <a key={g.id} href={href(g.root)} className="group flex flex-col gap-2 rounded-xl border border-aws-border p-4 hover:border-aws-link hover:bg-aws-surface-2">
-                <span className="flex items-center gap-2">
-                  <g.icon className="size-5 text-aws-link" aria-hidden />
-                  <span className="text-[15px] font-bold text-aws-text group-hover:text-aws-link">{g.label}</span>
-                </span>
-                <span className="text-sm leading-relaxed text-aws-text-2">{g.description}</span>
-                {total > 0 && <span className="text-[13px] font-bold text-aws-text-2">리소스 {total}개</span>}
-              </a>
+              <Tooltip key={g.id}>
+                <TooltipTrigger asChild>
+                  <a href={href(g.root)} className="group flex items-center gap-2 rounded-xl border border-aws-border px-4 py-3 hover:border-aws-link hover:bg-aws-surface-2">
+                    <g.icon className="size-5 shrink-0 text-aws-link" aria-hidden />
+                    <span className="min-w-0 flex-1 text-[15px] font-bold text-aws-text group-hover:text-aws-link">{g.label}</span>
+                    {total > 0 && (
+                      <span className="shrink-0 rounded-full bg-aws-surface-2 px-2 py-px text-xs font-bold text-aws-text-2 tabular-nums" aria-label={`리소스 ${total}개`}>
+                        {total}
+                      </span>
+                    )}
+                  </a>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="max-w-72">
+                  {g.description}
+                </TooltipContent>
+              </Tooltip>
             );
           })}
         </div>

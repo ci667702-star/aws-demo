@@ -115,6 +115,14 @@ export function resolveCostAssumptions(project: Project): ResolvedCostAssumption
   };
 }
 
+/** VPC·서브넷·보안 그룹처럼 리소스 자체에는 비용이 없다고 가정한 줄의 설명 (화면에서는 이런 줄을 한데 접는다) */
+export const NO_COST_NOTE = "교육용 가정: 이 리소스 자체에는 비용이 없다고 가정합니다.";
+
+/** 리소스 자체에 비용이 없다고 가정한 줄인지 (계산 항목 없이 위 설명만 있는 줄) */
+export function isNoCostLine(line: Pick<CostLine, "items" | "note">): boolean {
+  return line.items.length === 0 && line.note === NO_COST_NOTE;
+}
+
 export function estimateCost(project: Project, assumptions: ResolvedCostAssumptions = resolveCostAssumptions(project), now = Date.now()): CostReport {
   const topo = buildTopology(project);
   const a = assumptions;
@@ -199,7 +207,7 @@ export function estimateCost(project: Project, assumptions: ResolvedCostAssumpti
         break;
       }
       default:
-        note = "교육용 가정: 이 리소스 자체에는 비용이 없다고 가정합니다.";
+        note = NO_COST_NOTE;
     }
     const subtotal = round(items.reduce((sum, i) => sum + i.amount, 0));
     lines.push({ resourceId: r.id, resourceName: displayName(r), resourceType: r.type, items, subtotal, note });

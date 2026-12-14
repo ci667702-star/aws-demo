@@ -3,6 +3,7 @@
 import { ChevronDown, CircleX, Search, X } from "lucide-react";
 import { cn } from "cn";
 import { createContext, forwardRef, useContext, useId, useMemo, useState } from "react";
+import { briefNode } from "./footnote";
 
 const FieldContext = createContext<{ id: string; describedBy?: string; invalid: boolean } | null>(null);
 
@@ -58,7 +59,7 @@ export function BaseFormField({
         )}
         {description && (
           <p id={descId} className="text-sm leading-relaxed text-aws-text-2">
-            {description}
+            {briefNode(description)}
           </p>
         )}
         <div>{children}</div>

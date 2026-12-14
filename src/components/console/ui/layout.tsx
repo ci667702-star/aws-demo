@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "cn";
 import { useId, useState } from "react";
+import { briefNode } from "./footnote";
 
 /** 페이지 제목 (h1) + 설명 + 오른쪽 작업 버튼 */
 export function PageHeader({
@@ -30,7 +31,7 @@ export function PageHeader({
           </h1>
           {info && <span className="text-sm font-normal">{info}</span>}
         </div>
-        {description && <p className="max-w-3xl text-[15px] leading-relaxed text-aws-text-2">{description}</p>}
+        {description && <p className="max-w-3xl text-[15px] leading-relaxed text-aws-text-2">{briefNode(description)}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -61,7 +62,7 @@ export function ContainerHeader({
           </h2>
           {info && <span className="text-sm font-normal">{info}</span>}
         </div>
-        {description && <p className="text-[15px] leading-relaxed text-aws-text-2">{description}</p>}
+        {description && <p className="text-[15px] leading-relaxed text-aws-text-2">{briefNode(description)}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

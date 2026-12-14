@@ -35,7 +35,8 @@ describe("첫 화면: 어디서 시작할지", () => {
     renderWithProviders(<Dashboard />);
     const cards = screen.getAllByTestId("topic-card");
     expect(cards).toHaveLength(7);
-    await user.click(cards.find((c) => c.textContent?.includes("S3로 정적 웹 사이트 공개하기"))!);
+    const s3Card = cards.find((c) => c.textContent?.includes("S3로 정적 웹 사이트 공개하기"))!;
+    await user.click(within(s3Card).getByRole("button", { name: "S3로 정적 웹 사이트 공개하기 시작하기" }));
     await waitFor(() => expect(projects()).toHaveLength(1));
     expect(routerPush).toHaveBeenCalledWith(expect.stringMatching(/#\/\?tutorial=s3-static-site$/));
     // 다시 온 사람: 내 샌드박스가 위에 보이고, 시작 안내는 한 줄

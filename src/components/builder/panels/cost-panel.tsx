@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Calculator, RotateCcw, TriangleAlert } from "lucide-react";
+import { Calculator, ChevronDown, ChevronRight, RotateCcw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ResourceIcon } from "@/components/resource-visuals";
 import { DocIcon } from "@/components/docs/resource-doc-panel";
-import { DEFAULT_COST_ASSUMPTIONS, estimateCost, isServiceCostType, resolveCostAssumptions, SERVICE_COST_DOC_KEY, SERVICE_COST_LABEL, type ResolvedCostAssumptions } from "@/lib/engine/cost-engine";
+import { DEFAULT_COST_ASSUMPTIONS, estimateCost, isNoCostLine, isServiceCostType, resolveCostAssumptions, SERVICE_COST_DOC_KEY, SERVICE_COST_LABEL, type CostLine, type ResolvedCostAssumptions } from "@/lib/engine/cost-engine";
 import { NatCostComparisonCard } from "@/components/docs/nat-cost-comparison";
+import { Footnote } from "@/components/console/ui/footnote";
 import type { CostAssumptions } from "@/lib/engine/resource-models";
 import { setCostAssumptions } from "@/lib/project/mutations";
 import { useProjectStore } from "@/lib/store/project-store";
@@ -77,12 +78,45 @@ function NumberCell({ value, onCommit, label, max = 1_000_000 }: { value: number
   );
 }
 
+function CostRow({ line }: { line: CostLine }) {
+  return (
+    <tr className="border-b align-top">
+      <td className="py-1.5 pr-2">
+        <span className="inline-flex items-center gap-1.5">
+          {isServiceCostType(line.resourceType) ? <DocIcon docKey={SERVICE_COST_DOC_KEY[line.resourceType]} size="sm" /> : <ResourceIcon type={line.resourceType} size="sm" className="size-5" />}
+          {line.resourceName}
+          {isServiceCostType(line.resourceType) && <span className="text-muted-foreground">({SERVICE_COST_LABEL[line.resourceType]})</span>}
+        </span>
+      </td>
+      <td className="py-1.5 pr-2 text-muted-foreground">
+        {line.items.length === 0 ? (
+          <span>{line.note}</span>
+        ) : (
+          <ul className="space-y-0.5">
+            {line.items.map((i) => (
+              <li key={i.label}>
+                {i.label}: {i.quantity.toLocaleString()} {i.unit} × {formatRate(i.rate)} = {formatMoney(i.amount)}
+              </li>
+            ))}
+            {line.note && <li>{line.note}</li>}
+          </ul>
+        )}
+      </td>
+      <td className="py-1.5 text-right font-mono">{formatMoney(line.subtotal)}</td>
+    </tr>
+  );
+}
+
 export function CostPanel({ projectId }: { projectId: string }) {
   const project = useProjectStore((s) => s.projects[projectId])!;
   const actions = useProjectActions(projectId);
   const assumptions = resolveCostAssumptions(project);
   const report = useMemo(() => estimateCost(project, assumptions), [project, assumptions]);
   const [showRates, setShowRates] = useState(false);
+  // 리소스 자체에 비용이 없다고 가정한 줄(같은 설명의 반복)은 한 줄로 접어 둔다
+  const [showFree, setShowFree] = useState(false);
+  const freeLines = report.lines.filter(isNoCostLine);
+  const shownLines = report.lines.filter((l) => !isNoCostLine(l));
 
   const save = (patch: Partial<CostAssumptions>) =>
     actions.run("가상 비용 가정값 변경", (p) => setCostAssumptions(p, { ...resolveCostAssumptions(p), ...patch }));
@@ -92,8 +126,9 @@ export function CostPanel({ projectId }: { projectId: string }) {
       <div className="space-y-3 overflow-auto border-b p-3 lg:border-r lg:border-b-0">
         <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-amber-600" aria-hidden />
-          <p>
-            <b>교육용 가상 비용</b>입니다. 실제 AWS 요금표가 아닌 가정 단가로 계산하며 실제 청구 금액이 아닙니다. 단가는 아래에서 직접 바꿀 수 있습니다.
+          <p className="break-keep">
+            <b>교육용 가상 비용</b>입니다. 실제 청구 금액이 아닙니다.
+            <Footnote>실제 AWS 요금표가 아닌 가정 단가로 계산합니다. 사용량과 단가는 아래에서 직접 바꿀 수 있습니다.</Footnote>
           </p>
         </div>
         <div className="space-y-2">
@@ -166,41 +201,41 @@ export function CostPanel({ projectId }: { projectId: string }) {
               </tr>
             </thead>
             <tbody>
-              {report.lines.map((line) => (
-                <tr key={line.resourceId} className="border-b align-top">
-                  <td className="py-1.5 pr-2">
-                    <span className="inline-flex items-center gap-1.5">
-                      {isServiceCostType(line.resourceType) ? <DocIcon docKey={SERVICE_COST_DOC_KEY[line.resourceType]} size="sm" /> : <ResourceIcon type={line.resourceType} size="sm" className="size-5" />}
-                      {line.resourceName}
-                      {isServiceCostType(line.resourceType) && <span className="text-muted-foreground">({SERVICE_COST_LABEL[line.resourceType]})</span>}
-                    </span>
-                  </td>
-                  <td className="py-1.5 pr-2 text-muted-foreground">
-                    {line.items.length === 0 ? (
-                      <span>{line.note}</span>
-                    ) : (
-                      <ul className="space-y-0.5">
-                        {line.items.map((i) => (
-                          <li key={i.label}>
-                            {i.label}: {i.quantity.toLocaleString()} {i.unit} × {formatRate(i.rate)} = {formatMoney(i.amount)}
-                          </li>
-                        ))}
-                        {line.note && <li>{line.note}</li>}
-                      </ul>
-                    )}
-                  </td>
-                  <td className="py-1.5 text-right font-mono">{formatMoney(line.subtotal)}</td>
-                </tr>
+              {shownLines.map((line) => (
+                <CostRow key={line.resourceId} line={line} />
               ))}
+              {freeLines.length > 0 && (
+                <tr className="border-b">
+                  <td colSpan={2} className="py-1.5 pr-2">
+                    <button
+                      type="button"
+                      aria-expanded={showFree}
+                      onClick={() => setShowFree(!showFree)}
+                      className="flex items-center gap-1 text-left font-medium text-sky-700 hover:underline dark:text-sky-300"
+                      data-testid="cost-free-toggle"
+                    >
+                      {showFree ? <ChevronDown className="size-3.5 shrink-0" aria-hidden /> : <ChevronRight className="size-3.5 shrink-0" aria-hidden />}
+                      리소스 자체에 비용이 없다고 가정한 리소스 {freeLines.length}개 {showFree ? "접기" : "보기"}
+                    </button>
+                  </td>
+                  <td className="py-1.5 text-right font-mono">{formatMoney(0)}</td>
+                </tr>
+              )}
+              {showFree && freeLines.map((line) => <CostRow key={line.resourceId} line={line} />)}
             </tbody>
           </table>
         )}
         <NatCostComparisonCard project={project} assumptions={assumptions} className="mt-3" />
-        <ul className="mt-3 list-disc space-y-0.5 pl-5 text-[11px] text-muted-foreground">
-          {report.notes.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
+        <p className="mt-3 text-[11px] text-muted-foreground">
+          계산 범위와 가정
+          <Footnote label="계산 범위와 가정 보기">
+            <ul className="list-disc space-y-0.5 pl-4">
+              {report.notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          </Footnote>
+        </p>
       </div>
     </div>
   );

@@ -91,6 +91,9 @@ describe("샌드박스 목록 (첫 화면)", () => {
     seedStore([]);
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderWithProviders(<Dashboard />);
+    // 따라하기 · 실습 문제 · 예시는 탭으로 나뉘어 있다 (처음에는 따라하기 탭)
+    expect(screen.queryByTestId("lab-card")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /실습 문제/ }));
     const labCards = screen.getAllByTestId("lab-card");
     expect(labCards).toHaveLength(5);
     await user.click(within(labCards[0]).getByRole("button", { name: "실습 시작" }));
@@ -104,7 +107,7 @@ describe("샌드박스 목록 (첫 화면)", () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     renderWithProviders(<Dashboard />);
     expect(screen.queryByRole("button", { name: "예시 열기" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /예시 구경하기/ }));
+    await user.click(screen.getByRole("tab", { name: /예시 구경하기/ }));
     await user.click(screen.getAllByRole("button", { name: "예시 열기" })[0]);
     await waitFor(() => expect(projects()).toHaveLength(1));
     expect(projects()[0].resources.length).toBeGreaterThan(0);
