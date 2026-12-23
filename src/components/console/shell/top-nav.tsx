@@ -25,8 +25,8 @@ import { menuContent, menuItem, navButton } from "./nav-styles";
 /** 실행 취소·다시 실행 결과 알림 (권한이 없어 거부되면 이유와 해결 방법을 보여 준다) */
 function notifyHistory(result: HistoryResult, kind: "undo" | "redo") {
   if (result.ok) return;
-  if (result.reason === "empty") notify({ type: "info", title: kind === "undo" ? "실행 취소할 작업이 없습니다." : "다시 실행할 작업이 없습니다." });
-  else notify({ type: "error", title: kind === "undo" ? "실행 취소할 수 없습니다" : "다시 실행할 수 없습니다", description: result.error, notes: result.hint ? [result.hint] : [] });
+  if (result.reason === "empty") notify({ type: "info", title: kind === "undo" ? "실행 취소할 작업 없음" : "다시 실행할 작업 없음" });
+  else notify({ type: "error", title: kind === "undo" ? "실행 취소 불가" : "다시 실행 불가", description: result.error, notes: result.hint ? [result.hint] : [] });
 }
 
 export function TopNav() {
@@ -59,7 +59,7 @@ export function TopNav() {
     return () => window.removeEventListener("keydown", onKey);
   }, [projectId]);
 
-  const saveLabel = { saved: "저장됨", pending: "저장 중…", error: "저장 실패", unavailable: "저장 안 됨" }[saveStatus];
+  const saveLabel = { saved: "저장됨", pending: "저장 중", error: "저장 실패", unavailable: "저장 안 됨" }[saveStatus];
 
   return (
     <header className="sticky top-0 z-40 flex h-[52px] shrink-0 items-center gap-1 bg-aws-nav px-2 text-aws-nav-fg sm:gap-2 sm:px-3" data-testid="console-top-nav">
@@ -104,13 +104,14 @@ export function TopNav() {
         <span
           className={cn("hidden px-1 text-[13px] lg:inline", saveStatus === "error" ? "text-[#ff8f8f]" : "text-aws-nav-muted")}
           role="status"
-          title={saveStatus === "unavailable" ? "브라우저 저장소를 사용할 수 없어 새로고침하면 변경 사항이 사라집니다." : "이 브라우저의 저장소에 자동 저장"}
+          title={saveStatus === "unavailable" ? "브라우저 저장소를 쓸 수 없어 새로고침하면 변경 사항 사라짐" : "이 브라우저의 저장소에 자동 저장"}
           data-testid="save-status"
         >
           {saveLabel}
         </span>
         <IdentityMenu />
         <ThemeMenu />
+        <RegionMenu />
         <SandboxMenu name={project.name} onExport={() => downloadTextFile(exportFileName(project), exportProjectJson(project))} />
       </div>
     </header>
@@ -253,7 +254,7 @@ function GlobalSearch() {
           className="absolute top-full right-0 left-0 z-50 mt-1.5 max-h-[60vh] overflow-y-auto rounded-xl border border-aws-border bg-aws-surface p-1.5 text-aws-text shadow-xl sm:min-w-96"
         >
           {results.length === 0 ? (
-            <li className="px-3 py-2 text-sm text-aws-text-2">&quot;{query}&quot;와(과) 일치하는 화면이나 리소스가 없습니다.</li>
+            <li className="px-3 py-2 text-sm text-aws-text-2">&apos;{query}&apos;와(과) 일치하는 화면·리소스 없음</li>
           ) : (
             results.map((r, i) => (
               <li key={r.key} role="option" aria-selected={i === active}>
@@ -307,6 +308,41 @@ function ThemeMenu() {
   );
 }
 
+/** 시뮬레이터가 지원하는 유일한 리전 */
+const REGION = { code: "ap-northeast-2", name: "아시아 태평양(서울)", short: "서울" };
+
+/**
+ * AWS 콘솔 위쪽의 리전 선택기 모양. 이 시뮬레이터는 서울 리전만 다루므로 다른 리전을 고르는 척하지 않고 현재 리전과 그 이유만 보여 준다.
+ */
+function RegionMenu() {
+  return (
+    <Menu_.Root modal={false}>
+      <Menu_.Trigger className={cn(navButton, "hidden sm:inline-flex")} aria-label={`리전: ${REGION.name} ${REGION.code}`} data-testid="region-menu">
+        <span>{REGION.short}</span>
+        <ChevronDown className="size-4 shrink-0" aria-hidden />
+      </Menu_.Trigger>
+      <Menu_.Portal>
+        <Menu_.Content align="end" sideOffset={8} className={cn(menuContent, "w-72")}>
+          <Menu_.Label className="px-3 pt-2 pb-1 text-[13px] font-bold text-aws-text-2">리전</Menu_.Label>
+          <Menu_.RadioGroup value={REGION.code}>
+            <Menu_.RadioItem value={REGION.code} className={menuItem}>
+              <span className="flex-1">
+                <span className="block">{REGION.name}</span>
+                <span className="block text-[13px] text-aws-text-2">{REGION.code}</span>
+              </span>
+              <Menu_.ItemIndicator>
+                <Check className="size-4 text-aws-link" aria-hidden />
+              </Menu_.ItemIndicator>
+            </Menu_.RadioItem>
+          </Menu_.RadioGroup>
+          <Menu_.Separator className="my-1 h-px bg-aws-divider" />
+          <p className="px-3 pt-1 pb-2 text-[13px] leading-snug text-aws-text-2">이 시뮬레이터는 서울 리전만 지원. 다른 리전 전환과 리전 간 기능(복제 등)은 없음</p>
+        </Menu_.Content>
+      </Menu_.Portal>
+    </Menu_.Root>
+  );
+}
+
 function SandboxMenu({ name, onExport }: { name: string; onExport: () => void }) {
   const router = useRouter();
   const projectId = useConsoleProjectId();
@@ -323,7 +359,7 @@ function SandboxMenu({ name, onExport }: { name: string; onExport: () => void })
             <p className="text-[13px] font-bold text-aws-text-2">샌드박스 (가상 계정)</p>
             <p className="truncate text-[15px] font-bold">{name}</p>
             <p className="text-[13px] text-aws-text-2">리전: 아시아 태평양(서울) ap-northeast-2 · 가상</p>
-            <p className="text-[13px] text-aws-text-2">실제 AWS 계정이 아니며 이 브라우저에만 저장됩니다.</p>
+            <p className="text-[13px] text-aws-text-2">실제 AWS 계정 아님. 이 브라우저에만 저장</p>
           </div>
           <Menu_.Separator className="my-1 h-px bg-aws-divider" />
           <Menu_.Item className={menuItem} onSelect={() => router.push(`/projects/${projectId}`)}>

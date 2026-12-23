@@ -88,7 +88,7 @@ describe("한 화면의 글 줄이기", () => {
     seedStore([]);
     renderWithProviders(<Dashboard />);
     const header = screen.getByRole("heading", { name: "AWSP", level: 1 }).closest("div.space-y-1") as HTMLElement;
-    expect(header).toHaveTextContent("실제 AWS 계정·자격 증명·요금을 쓰지 않으며, 모든 결과는 이 브라우저 안에서 계산되는 가상 결과입니다.");
+    expect(header).toHaveTextContent("실제 AWS 계정·자격 증명·요금 미사용. 모든 결과는 이 브라우저 안에서 계산한 가상 결과");
     expect(within(header).queryByTestId("footnote")).toBeNull();
   });
 
@@ -101,10 +101,10 @@ describe("한 화면의 글 줄이기", () => {
     expect(screen.queryByTestId("lab-card")).toBeNull();
 
     const card = screen.getAllByTestId("topic-card").find((c) => c.textContent?.includes("첫 웹 서버 만들기"))!;
-    expect(card).toHaveTextContent("VPC부터 EC2까지 직접 만들고 인터넷에서 접속되는지 확인합니다.");
+    expect(card).toHaveTextContent("VPC부터 EC2까지 직접 만들고 인터넷 접속 여부 확인");
     expect(card).not.toHaveTextContent("완료");
     await user.click(within(card).getByTestId("footnote"));
-    expect(await screen.findByTestId("footnote-popover")).toHaveTextContent("'완료'로 표시합니다");
+    expect(await screen.findByTestId("footnote-popover")).toHaveTextContent("단계마다 실제 설정을 검사해 '완료' 표시");
     // 각주를 눌러도 따라하기가 시작되지 않는다 (카드의 시작 버튼과 겹치지 않음)
     expect(Object.keys(useProjectStore.getState().projects)).toHaveLength(0);
     expect(routerPush).not.toHaveBeenCalled();

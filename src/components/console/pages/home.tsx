@@ -39,16 +39,16 @@ export function ConsoleHomePage() {
       <PageHeader
         title="콘솔 홈"
         info={<InfoLink topic="console" />}
-        description={`샌드박스 "${project.name}" — 여기서 만드는 모든 리소스는 이 브라우저 안에서만 존재하는 가상 리소스입니다.`}
+        description={`샌드박스 "${project.name}"의 모든 리소스는 이 브라우저 안에만 존재하는 가상 리소스`}
       />
 
-      <section aria-label="무엇을 해 볼까요?" className="grid gap-4 @2xl/main:grid-cols-3">
+      <section aria-label="시작 방법" className="grid gap-4 @2xl/main:grid-cols-3">
         <div className="flex flex-col gap-3 rounded-2xl border-2 border-aws-link/40 bg-aws-info-bg p-5" data-tour="home-tutorial">
           <GraduationCap className="size-7 text-aws-link" aria-hidden />
           <div>
             <h2 className="text-lg font-bold">따라하기</h2>
             <p className="mt-1 text-[15px] text-aws-text-2">
-              <Brief text="화면 오른쪽 안내가 한 단계씩 알려 줍니다. 처음이라면 '첫 웹 서버 만들기'부터 시작하세요." minLength={0} />
+              <Brief text="화면 오른쪽 안내 패널이 한 단계씩 안내. 처음이라면 '첫 웹 서버 만들기'부터 시작" minLength={0} />
             </p>
           </div>
           <div className="mt-auto flex flex-wrap items-center gap-2">
@@ -61,7 +61,7 @@ export function ConsoleHomePage() {
           <div>
             <h2 className="text-lg font-bold">실습 문제</h2>
             <p className="mt-1 text-[15px] text-aws-text-2">
-              <Brief text="목표만 주어지고 방법은 스스로 찾는 5가지 연습입니다. 설정이 맞으면 단계가 자동으로 완료됩니다." minLength={0} />
+              <Brief text="목표만 주어지고 방법은 스스로 찾는 5가지 연습. 설정이 맞으면 단계 자동 완료" minLength={0} />
             </p>
           </div>
           <div className="mt-auto">
@@ -73,7 +73,7 @@ export function ConsoleHomePage() {
           <div>
             <h2 className="text-lg font-bold">쉬운 모드</h2>
             <p className="mt-1 text-[15px] text-aws-text-2">
-              <Brief text="같은 샌드박스를 그림으로 봅니다. 리소스를 끌어다 놓고 선으로 연결해 설계할 수 있습니다." minLength={0} />
+              <Brief text="같은 샌드박스를 그림으로 표시. 리소스를 끌어다 놓고 선으로 연결해 설계" minLength={0} />
             </p>
           </div>
           <div className="mt-auto">
@@ -90,7 +90,7 @@ export function ConsoleHomePage() {
           header={
             <ContainerHeader
               title={`직접 만들어 보기 (${doneCount}/${steps.length})`}
-              description="아래 순서대로 하나씩 만들면 인터넷에서 접속되는 웹 서버가 완성됩니다. 앱이 미리 만들어 두는 리소스는 없습니다. 다른 화면에서도 위쪽 '다음 할 일' 줄이 이 순서를 알려 줍니다. AWS 계정처럼 기본 VPC로 빠르게 시작하려면 VPC 목록의 '작업 → 기본 VPC 생성'을 고르세요."
+              description="아래 순서대로 하나씩 만들면 인터넷에서 접속되는 웹 서버 완성. 앱이 미리 만들어 두는 리소스는 없음. 다른 화면에서도 위쪽 '다음 할 일' 줄이 이 순서를 안내. 실제 AWS 계정처럼 기본 VPC로 시작하려면 VPC 목록의 '작업 → 기본 VPC 생성' 선택"
               actions={
                 nextHidden ? (
                   <Button variant="link" onClick={() => useGuidePrefs.getState().setNextStepHidden(projectId, false)}>

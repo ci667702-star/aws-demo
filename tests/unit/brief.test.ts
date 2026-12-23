@@ -35,6 +35,21 @@ describe("긴 설명 줄이기 (첫 문장 + 각주)", () => {
     expect(rest).toBe("실제 비밀 값은 입력받지 않습니다.");
   });
 
+  it("명사로 끝나는 개조식 문장도 나누고, 마지막에 마침표가 없으면 첫 문장에서도 마침표를 뺀다", () => {
+    expect(splitBrief("VPC부터 EC2까지 직접 만들고 인터넷 접속 여부 확인. 단계마다 실제 설정을 검사해 '완료' 표시")).toEqual({
+      head: "VPC부터 EC2까지 직접 만들고 인터넷 접속 여부 확인",
+      rest: "단계마다 실제 설정을 검사해 '완료' 표시",
+    });
+    // 영어 낱말·숫자로 끝나는 문장도 마침표 뒤에 공백이 있으면 문장 끝이다
+    expect(splitBrief("Resource에는 버킷 ARN이 아니라 객체 ARN(arn:aws:s3:::bucket/*)을 지정. 버킷 ARN만 적으면 GetObject 거부", 0).head).toBe(
+      "Resource에는 버킷 ARN이 아니라 객체 ARN(arn:aws:s3:::bucket/*)을 지정",
+    );
+  });
+
+  it("말줄임표에서는 나누지 않는다", () => {
+    expect(splitBrief("화면을 불러오는 중... 잠시 뒤 목록과 상세 정보를 함께 보여 주는 화면", 0).rest).toBeNull();
+  });
+
   it("문장이 하나뿐이거나 나머지가 아주 짧으면 나누지 않는다", () => {
     expect(splitBrief("서버 안의 프로그램이 S3 같은 서비스를 호출할 때 쓸 IAM 역할이며, 액세스 키를 서버에 넣는 대신 연결합니다.").rest).toBeNull();
     expect(splitBrief("학습용으로 단순화한 가상 계산 결과를 보여 주는 화면이며 실제 요청은 보내지 않습니다. (가상)").rest).toBeNull();

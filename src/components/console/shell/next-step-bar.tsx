@@ -45,7 +45,7 @@ export function NextStepBar({ path }: { path: string }) {
         </p>
       </div>
       {here ? (
-        <span className="text-sm font-bold text-aws-success">지금 이 화면에서 하면 됩니다</span>
+        <span className="text-sm font-bold text-aws-success">지금 이 화면에서 진행</span>
       ) : (
         <a
           href={href(next.consolePath)}
@@ -60,7 +60,7 @@ export function NextStepBar({ path }: { path: string }) {
         onClick={() => useGuidePrefs.getState().setNextStepHidden(projectId, true)}
         className="shrink-0 rounded-lg p-1.5 text-aws-text-2 hover:bg-aws-surface hover:text-aws-text"
         aria-label="다음 할 일 숨기기"
-        title="이 샌드박스에서 숨깁니다. 콘솔 홈에서 다시 켤 수 있습니다."
+        title="이 샌드박스에서 숨기기. 콘솔 홈에서 다시 켜기 가능"
       >
         <X className="size-4" aria-hidden />
       </button>

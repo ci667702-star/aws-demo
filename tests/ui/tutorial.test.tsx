@@ -28,7 +28,7 @@ async function startFirstWebServer() {
 describe("튜토리얼 안내 패널", () => {
   it("'다음'을 눌러야 넘어가고, 화면은 자동으로 옮기지 않는다 ('이 화면으로 이동'을 눌러야 이동)", async () => {
     const { user } = await startFirstWebServer();
-    expect(stepTitle("무엇을 만들까요?")).toBeInTheDocument();
+    expect(stepTitle("만들 구성")).toBeInTheDocument();
     await user.click(screen.getByTestId("tutorial-next"));
 
     // ① VPC 만들기: 다른 화면의 단계 → 어느 화면인지 알려 주고, 지금 화면은 그대로다
@@ -51,7 +51,7 @@ describe("튜토리얼 안내 패널", () => {
     expect(todo).toHaveTextContent("이름 태그");
     expect(within(todo).getByRole("button", { name: "my-vpc 복사" })).toBeInTheDocument();
     expect(within(todo).getByRole("button", { name: "10.0.0.0/16 복사" })).toBeInTheDocument();
-    expect(screen.getByTestId("tutorial-status")).toHaveTextContent("저장하면 완료 여부를 확인합니다.");
+    expect(screen.getByTestId("tutorial-status")).toHaveTextContent("저장하면 완료 여부 확인");
 
     // 할 일 이름을 누르면 화면의 그 입력란을 찾아 강조한다
     await user.click(within(todo).getByRole("button", { name: "화면에서 IPv4 CIDR 찾기" }));

@@ -2,7 +2,7 @@
 
 /**
  * 콘솔 화면 상태 (도움말/실습 패널, 탐색 창, 이번 세션의 분석 결과).
- * 프로젝트 데이터는 project-store에 있고 여기에는 화면 상태만 둔다. 알림은 sonner 토스트(notify.tsx)를 쓴다.
+ * 프로젝트 데이터는 project-store에 있고 여기에는 화면 상태만 둔다. 알림은 notify.tsx(콘솔 알림 표시줄, 없으면 sonner 토스트)를 쓴다.
  */
 import { create } from "zustand";
 import type { SimulationResult } from "@/lib/engine/connectivity-engine";

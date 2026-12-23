@@ -7,7 +7,7 @@ import { notify } from "../../notify";
 import { conditionText, useMetricModel, useNow } from "./cw-shared";
 
 /**
- * 콘솔이 열려 있는 동안 경보 상태 변화를 지켜보다가 가상 알림(토스트)을 띄운다.
+ * 콘솔이 열려 있는 동안 경보 상태 변화를 지켜보다가 가상 알림을 알림 표시줄(Flashbar)에 띄운다.
  * 실제 AWS의 SNS 알림(이메일·문자)을 흉내 낸 것으로, 아무것도 외부로 보내지 않는다.
  * 콘솔 셸이 항상 띄우므로 CloudWatch 화면 코드와 따로 둔다 (첫 화면에서 CloudWatch 화면까지 불러오지 않게).
  */

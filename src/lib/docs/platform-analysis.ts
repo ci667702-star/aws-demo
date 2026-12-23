@@ -35,7 +35,7 @@ export function analyzeSecrets(input: AnalysisInput, options: ServiceAnalysisOpt
     const pending = isPendingDeletion(secret);
     const fns = readers(secret.name);
     const checks: AnalysisCheck[] = [];
-    if (pending) checks.push({ tone: "warn", title: "삭제 예약됨", detail: `${day(deletionTime(secret)!)}에 완전히 삭제됩니다. 그 전에는 값을 읽을 수 없고, '삭제 취소'로 복원할 수 있습니다.`, field: "deletion" });
+    if (pending) checks.push({ tone: "warn", title: "삭제 예약됨", detail: `${day(deletionTime(secret)!)}에 완전히 삭제. 그 전에는 값을 읽을 수 없고, '삭제 취소'로 복원 가능`, field: "deletion" });
     const fnItems: LinkedItem[] = fns.flatMap((f) => {
       const access = evaluateSecretAccess(project, topo, secret.id, { kind: "lambda", functionId: f.id }, now);
       if (!access.ok) checks.push({ tone: "error", title: `${displayName(f)}: 값을 읽지 못함`, detail: `${access.code} — ${access.steps.find((s) => s.status === "fail")?.detail ?? access.summary}`, field: "secretAccess" });
@@ -46,9 +46,9 @@ export function analyzeSecrets(input: AnalysisInput, options: ServiceAnalysisOpt
     if (rotation.enabled) {
       const check = checkSecretRotation(project, topo, secret);
       const failed = check.checks.find((c) => c.status === "fail");
-      checks.push(check.ok ? { tone: "ok", title: "교체 조건", detail: "교체 함수·호출 권한·실행 역할 권한·네트워크가 모두 준비되어 있습니다.", field: "rotation" } : { tone: "error", title: `교체 실패 예상: ${failed?.title ?? ""}`, detail: failed?.detail ?? "", field: "rotationFunction" });
+      checks.push(check.ok ? { tone: "ok", title: "교체 조건", detail: "교체 함수·호출 권한·실행 역할 권한·네트워크 모두 준비됨", field: "rotation" } : { tone: "error", title: `교체 실패 예상: ${failed?.title ?? ""}`, detail: failed?.detail ?? "", field: "rotationFunction" });
     } else if (secret.kind === "rds" && !pending) {
-      checks.push({ tone: "info", title: "자동 교체 꺼짐", detail: "DB 자격 증명은 주기적으로 교체하는 것이 권장됩니다. 교체 구성에서 주기와 교체 함수를 정하세요.", field: "rotation" });
+      checks.push({ tone: "info", title: "자동 교체 꺼짐", detail: "DB 자격 증명은 주기적 교체 권장. 교체 구성에서 주기와 교체 함수 지정", field: "rotation" });
     }
     const principals: LinkedItem[] = [];
     for (const r of project.services.iam.roles) {
@@ -57,24 +57,24 @@ export function analyzeSecrets(input: AnalysisInput, options: ServiceAnalysisOpt
     for (const u of project.services.iam.users) {
       if (evaluateIam(project, { kind: "user", user: u }, "secretsmanager:GetSecretValue", arn).decision === "allowed") principals.push({ service: { key: "iam", itemId: u.id, consolePath: `/iam/users/${u.id}` }, name: `사용자 ${u.name}` });
     }
-    if (principals.length > 3) checks.push({ tone: "info", title: `읽을 수 있는 주체 ${principals.length}개`, detail: "필요한 프로그램만 읽도록 정책의 Resource를 이 보안 암호의 ARN으로 좁히는 것이 권장됩니다.", field: "secretAccess" });
+    if (principals.length > 3) checks.push({ tone: "info", title: `읽을 수 있는 주체 ${principals.length}개`, detail: "필요한 프로그램만 읽도록 정책의 Resource를 이 보안 암호의 ARN으로 좁히기 권장", field: "secretAccess" });
     return {
       headline: { tone: pending ? "warn" : checks.some((c) => c.tone === "error") ? "error" : "ok", text: `${pending ? "삭제 예약됨" : "사용 가능"} · ${secret.kind === "rds" ? "RDS 자격 증명" : `키 ${secret.keys.length}개`} · 버전 ${secret.versions.length}개` },
       facts: [
         { label: "이름", value: secret.name, field: "secretName" },
         { label: "유형", value: secret.kind === "rds" ? "Amazon RDS 데이터베이스의 자격 증명" : "다른 유형의 보안 암호 (키/값)", field: "secretType" },
         { label: "키", value: secret.kind === "rds" ? "username, password, engine, host, port, dbInstanceIdentifier" : secret.keys.join(", "), field: "secretKeys" },
-        { label: "값", value: "저장하지 않음 (연습용 가상 값 PGSIM-…)", field: "secretValue" },
+        { label: "값", value: "저장하지 않음 (연습용 가상 값 PGSIM-xxxx)", field: "secretValue" },
         { label: "현재 버전", value: `${version.versionId} (AWSCURRENT)`, field: "secretVersion" },
         { label: "자동 교체", value: rotation.enabled ? `${rotation.days}일마다${nextRotation ? ` · 다음 예정 ${day(nextRotation)}` : ""}` : "꺼짐", field: "rotation" },
         { label: "암호화 키", value: "aws/secretsmanager", field: "encryptionKey" },
         { label: "ARN (가상)", value: arn, field: "secretArn" },
       ],
       relations: [
-        { label: "이 보안 암호를 읽는 Lambda 함수", explanation: "코드 템플릿 '보안 암호 읽기'의 대상으로 이 이름을 지정한 함수입니다.", items: fnItems, empty: "이 보안 암호를 읽도록 설정한 함수가 없습니다.", field: "secretAccess" },
-        ...(secret.kind === "rds" && secret.rdsId ? [{ label: "대상 데이터베이스", explanation: "이 자격 증명으로 접속하는 DB입니다.", items: resourceItem(project, secret.rdsId), field: "secretType" }] : []),
-        ...(rotation.lambdaId ? [{ label: "교체 함수", explanation: "교체할 때 Secrets Manager가 호출하는 함수입니다.", items: resourceItem(project, rotation.lambdaId), field: "rotationFunction" }] : []),
-        { label: "값을 읽을 수 있는 IAM 주체", explanation: "자격 증명 기반 정책이 이 보안 암호의 secretsmanager:GetSecretValue를 허용하는 역할·사용자입니다.", items: principals, empty: "읽을 수 있는 IAM 역할·사용자가 없습니다 (루트 제외).", field: "secretAccess" },
+        { label: "이 보안 암호를 읽는 Lambda 함수", explanation: "코드 템플릿 '보안 암호 읽기'의 대상으로 이 이름을 지정한 함수", items: fnItems, empty: "이 보안 암호를 읽도록 설정한 함수 없음", field: "secretAccess" },
+        ...(secret.kind === "rds" && secret.rdsId ? [{ label: "대상 데이터베이스", explanation: "이 자격 증명으로 접속하는 DB", items: resourceItem(project, secret.rdsId), field: "secretType" }] : []),
+        ...(rotation.lambdaId ? [{ label: "교체 함수", explanation: "교체할 때 Secrets Manager가 호출하는 함수", items: resourceItem(project, rotation.lambdaId), field: "rotationFunction" }] : []),
+        { label: "값을 읽을 수 있는 IAM 주체", explanation: "자격 증명 기반 정책이 이 보안 암호의 secretsmanager:GetSecretValue를 허용하는 역할·사용자", items: principals, empty: "읽을 수 있는 IAM 역할·사용자가 없습니다 (루트 제외).", field: "secretAccess" },
       ],
       checks,
       recommendations: [],
@@ -91,7 +91,7 @@ export function analyzeSecrets(input: AnalysisInput, options: ServiceAnalysisOpt
       if (!access.ok) checks.push({ tone: "error", title: `${displayName(f)} → ${s.name}: 값을 읽지 못함`, detail: `${access.code} — ${access.steps.find((x) => x.status === "fail")?.detail ?? access.summary}`, field: "secretAccess" });
     }
   }
-  if (!secrets.length) checks.push({ tone: "info", title: "보안 암호 없음", detail: "DB 암호나 API 키를 코드 밖에 보관하려면 보안 암호를 만드세요 (이 시뮬레이터는 값을 입력받지 않습니다).", field: "secretName" });
+  if (!secrets.length) checks.push({ tone: "info", title: "보안 암호 없음", detail: "DB 암호나 API 키를 코드 밖에 보관하려면 보안 암호 생성 (이 시뮬레이터는 값을 입력받지 않음)", field: "secretName" });
   return {
     headline: { tone: checks.some((c) => c.tone === "error") ? "error" : pendingList.length ? "warn" : "ok", text: secrets.length ? `보안 암호 ${secrets.length}개 · 삭제 예약 ${pendingList.length}개 · 교체 켜짐 ${secrets.filter((s) => s.rotation.enabled).length}개` : "보안 암호 없음" },
     facts: [
@@ -102,9 +102,9 @@ export function analyzeSecrets(input: AnalysisInput, options: ServiceAnalysisOpt
     relations: [
       {
         label: "보안 암호",
-        explanation: "이 샌드박스의 가상 보안 암호입니다. 값은 저장하지 않습니다.",
+        explanation: "이 샌드박스의 가상 보안 암호. 값은 저장하지 않음",
         items: secrets.map((s) => ({ service: { key: "secretsmanager" as const, itemId: s.id, consolePath: `/secretsmanager/secrets/${s.id}` }, name: s.name, detail: isPendingDeletion(s) ? "삭제 예약됨" : s.rotation.enabled ? `교체 ${s.rotation.days}일` : "교체 꺼짐", tone: isPendingDeletion(s) ? ("warn" as const) : undefined })),
-        empty: "보안 암호가 없습니다. 심화 모드의 Secrets Manager에서 만들 수 있습니다.",
+        empty: "보안 암호 없음. 심화 모드의 Secrets Manager에서 생성 가능",
         field: "secretName",
       },
     ],
@@ -136,18 +136,18 @@ export function analyzeSsm(input: AnalysisInput, options: ServiceAnalysisOptions
       if (!access.ok) checks.push({ tone: "error", title: `${displayName(f)}: 값을 읽지 못함`, detail: `${access.code} — ${access.steps.find((s) => s.status === "fail")?.detail ?? access.summary}`, field: "parameterAccess" });
       return resourceItem(project, f.id, access.ok ? "읽기 가능" : access.code, access.ok ? "ok" : "error");
     });
-    if (param.tier === "Advanced") checks.push({ tone: "info", title: "고급(Advanced) 계층", detail: "개수만큼 요금이 붙고 표준으로 되돌릴 수 없습니다.", field: "parameterTier" });
+    if (param.tier === "Advanced") checks.push({ tone: "info", title: "고급(Advanced) 계층", detail: "개수만큼 요금이 붙고 표준으로 되돌릴 수 없음", field: "parameterTier" });
     return {
       headline: { tone: checks.some((c) => c.tone === "error") ? "error" : "ok", text: `${param.type} · ${param.tier === "Standard" ? "표준" : "고급"} · 버전 ${param.version}` },
       facts: [
         { label: "이름", value: param.name, field: "parameterName" },
         { label: "유형", value: param.type, field: "parameterType" },
         { label: "계층", value: param.tier === "Standard" ? "표준 (Standard)" : "고급 (Advanced)", field: "parameterTier" },
-        { label: "값", value: param.type === "SecureString" ? "저장하지 않음 (연습용 가상 값 PGSIM-…)" : (param.value ?? ""), field: "parameterValue" },
+        { label: "값", value: param.type === "SecureString" ? "저장하지 않음 (연습용 가상 값 PGSIM-xxxx)" : (param.value ?? ""), field: "parameterValue" },
         { label: "버전", value: String(param.version), field: "parameterVersion" },
         { label: "ARN (가상)", value: parameterArn(param.name), field: "parameterAccess" },
       ],
-      relations: [{ label: "이 파라미터를 읽는 Lambda 함수", explanation: "코드 템플릿 '파라미터 읽기'의 대상으로 이 이름을 지정한 함수입니다.", items: fnItems, empty: "이 파라미터를 읽도록 설정한 함수가 없습니다.", field: "parameterAccess" }],
+      relations: [{ label: "이 파라미터를 읽는 Lambda 함수", explanation: "코드 템플릿 '파라미터 읽기'의 대상으로 이 이름을 지정한 함수", items: fnItems, empty: "이 파라미터를 읽도록 설정한 함수 없음", field: "parameterAccess" }],
       checks,
       recommendations: [],
       items,
@@ -165,7 +165,7 @@ export function analyzeSsm(input: AnalysisInput, options: ServiceAnalysisOptions
         { label: "AMI", value: inst.config.ami, field: "ssmAgent" },
         { label: "IAM 역할", value: status.role?.name ?? "없음", field: "instanceProfile" },
       ],
-      relations: [{ label: "인스턴스", explanation: "Systems Manager에 등록되는 EC2 인스턴스입니다.", items: resourceItem(project, inst.id, inst.config.state), field: "managedNode" }],
+      relations: [{ label: "인스턴스", explanation: "Systems Manager에 등록되는 EC2 인스턴스", items: resourceItem(project, inst.id, inst.config.state), field: "managedNode" }],
       checks: status.checks.map((c) => ({ tone: c.status === "pass" ? ("ok" as const) : c.status === "fail" ? ("error" as const) : ("info" as const), title: c.title, detail: c.fix ? `${c.detail} 해결: ${c.fix}` : c.detail, field: c.id === "profile" ? "instanceProfile" : c.id === "network" ? "ssmEndpoint" : c.id === "agent" ? "ssmAgent" : c.id === "inbound" ? "sessionManager" : "managedNode" })),
       recommendations: [],
       items,
@@ -196,16 +196,16 @@ export function analyzeSsm(input: AnalysisInput, options: ServiceAnalysisOptions
     relations: [
       {
         label: "관리형 노드 (EC2 인스턴스)",
-        explanation: "SSM Agent·인스턴스 프로파일 권한·엔드포인트로 나가는 길이 모두 준비된 인스턴스만 온라인이 됩니다.",
+        explanation: "SSM Agent·인스턴스 프로파일 권한·엔드포인트로 나가는 길이 모두 준비된 인스턴스만 온라인",
         items: nodes.flatMap((n) => resourceItem(project, n.inst.id, n.status.managed ? "온라인" : (n.status.checks.find((c) => c.status === "fail")?.title ?? "연결 안 됨"), n.status.managed ? "ok" : "info")),
-        empty: "EC2 인스턴스가 없습니다.",
+        empty: "EC2 인스턴스 없음",
         field: "managedNode",
       },
       {
         label: "파라미터",
-        explanation: "Parameter Store에 보관한 설정 값입니다.",
+        explanation: "Parameter Store에 보관한 설정 값",
         items: parameters.map((p) => ({ service: { key: "ssm" as const, itemId: p.id, consolePath: `/ssm/parameters/${p.id}` }, name: p.name, detail: `${p.type} · v${p.version}` })),
-        empty: "파라미터가 없습니다.",
+        empty: "파라미터 없음",
         field: "parameterName",
       },
     ],
@@ -236,13 +236,13 @@ export function analyzeCloudFront(input: AnalysisInput, options: ServiceAnalysis
         if (!read.allowed) checks.push({ tone: "error", title: `원본 ${o.id}: 버킷 정책이 이 배포를 허용하지 않음`, detail: read.detail, field: "originAccess" });
         else if (!read.scoped) checks.push({ tone: "warn", title: `원본 ${o.id}: AWS:SourceArn 조건 없음`, detail: read.detail, field: "originAccess" });
       }
-      if (o.kind === "s3" && o.originAccess === "public") checks.push({ tone: "warn", title: `원본 ${o.id}: 버킷을 공개하는 구성`, detail: "버킷이 공개되어 있어야 동작하며 S3 주소로도 직접 읽힙니다. OAC로 바꾸는 것이 권장됩니다.", field: "originAccess" });
+      if (o.kind === "s3" && o.originAccess === "public") checks.push({ tone: "warn", title: `원본 ${o.id}: 버킷을 공개하는 구성`, detail: "버킷이 공개되어 있어야 동작하고 S3 주소로도 직접 읽힘. OAC로 전환 권장", field: "originAccess" });
       return [{ service: { key: "s3", itemId: bucket.id, consolePath: `/s3/buckets/${bucket.id}` }, name: bucket.name, detail: `${o.id} · ${ORIGIN_KIND_LABEL[o.kind]}${o.kind === "s3" ? ` · ${o.originAccess === "oac" ? "OAC" : "퍼블릭"}` : ""}` }];
     });
     for (const b of dist.behaviors) {
-      if (b.viewerProtocolPolicy === "allow-all") checks.push({ tone: "warn", title: `동작 ${isDefaultBehavior(b) ? "기본(*)" : b.pathPattern}: HTTP 허용`, detail: "HTTP 요청이 암호화 없이 처리됩니다. 'Redirect HTTP to HTTPS'가 권장됩니다.", field: "viewerProtocolPolicy" });
+      if (b.viewerProtocolPolicy === "allow-all") checks.push({ tone: "warn", title: `동작 ${isDefaultBehavior(b) ? "기본(*)" : b.pathPattern}: HTTP 허용`, detail: "HTTP 요청이 암호화 없이 처리됨. 'Redirect HTTP to HTTPS' 권장", field: "viewerProtocolPolicy" });
     }
-    if (!dist.enabled) checks.push({ tone: "info", title: "비활성화된 배포", detail: "요청을 처리하지 않습니다. 삭제하려면 비활성화가 배포된 뒤(Deployed) 삭제하세요.", field: "distributionState" });
+    if (!dist.enabled) checks.push({ tone: "info", title: "비활성화된 배포", detail: "요청을 처리하지 않음. 삭제하려면 비활성화가 배포된 뒤(Deployed) 삭제", field: "distributionState" });
     return {
       headline: { tone: !dist.enabled ? "info" : checks.some((c) => c.tone === "error") ? "error" : checks.some((c) => c.tone === "warn") ? "warn" : "ok", text: `${dist.enabled ? "활성화" : "비활성화"} · ${dist.state} · 원본 ${dist.origins.length}개 · 동작 ${dist.behaviors.length}개` },
       facts: [
@@ -257,7 +257,7 @@ export function analyzeCloudFront(input: AnalysisInput, options: ServiceAnalysis
         { label: "엣지 캐시 (가상)", value: `${dist.cache.length}개 경로`, field: "edgeCache" },
         { label: "배포 ARN (가상)", value: distributionArn(dist.id) },
       ],
-      relations: [{ label: "원본", explanation: "캐시에 없을 때 콘텐츠를 가져오는 곳입니다.", items: originItems, field: "origin" }],
+      relations: [{ label: "원본", explanation: "캐시에 없을 때 콘텐츠를 가져오는 곳", items: originItems, field: "origin" }],
       checks,
       recommendations: [],
       items,
@@ -276,11 +276,11 @@ export function analyzeCloudFront(input: AnalysisInput, options: ServiceAnalysis
       tone: !d.enabled ? ("info" as const) : health?.ok ? ("ok" as const) : ("error" as const),
     };
   });
-  if (!distributions.length) checks.push({ tone: "info", title: "배포 없음", detail: "S3 버킷이나 로드 밸런서 앞에 CloudFront 배포를 만들어 HTTPS와 캐시를 적용해 보세요.", field: "origin" });
+  if (!distributions.length) checks.push({ tone: "info", title: "배포 없음", detail: "S3 버킷이나 로드 밸런서 앞에 CloudFront 배포를 만들어 HTTPS와 캐시 적용", field: "origin" });
   return {
     headline: { tone: checks.some((c) => c.tone === "error") ? "error" : "ok", text: distributions.length ? `배포 ${distributions.length}개 (활성 ${distributions.filter((d) => d.enabled).length}개)` : "배포 없음" },
     facts: [{ label: "배포", value: `${distributions.length}개`, field: "domainName" }],
-    relations: [{ label: "배포", explanation: "이 샌드박스의 가상 CloudFront 배포입니다.", items: list, empty: "배포가 없습니다. 심화 모드의 CloudFront에서 만들 수 있습니다.", field: "domainName" }],
+    relations: [{ label: "배포", explanation: "이 샌드박스의 가상 CloudFront 배포", items: list, empty: "배포 없음. 심화 모드의 CloudFront에서 생성 가능", field: "domainName" }],
     checks,
     recommendations: [],
     items,

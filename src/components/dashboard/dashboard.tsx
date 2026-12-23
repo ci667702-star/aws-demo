@@ -10,7 +10,7 @@ import { ArrowRight, Cloud, GraduationCap, Moon, Sun, SunMoon } from "lucide-rea
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { DISCLAIMER } from "@/components/app/brand";
 import { ClientGate } from "@/components/app/client-gate";
 import { ImportDialog } from "@/components/app/import-dialog";
@@ -46,10 +46,15 @@ export function Dashboard() {
   );
 }
 
+const subscribeNever = () => () => {};
+
 function SiteHeader() {
   const { theme, setTheme } = useTheme();
-  const next = theme === "light" ? "dark" : theme === "dark" ? "system" : "light";
-  const Icon = theme === "light" ? Sun : theme === "dark" ? Moon : SunMoon;
+  // 서버는 저장된 테마를 모르므로 화면을 붙인 뒤에만 반영한다 (첫 렌더가 서버 HTML과 달라지는 하이드레이션 오류 방지)
+  const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const current = mounted ? (theme ?? "system") : "system";
+  const next = current === "light" ? "dark" : current === "dark" ? "system" : "light";
+  const Icon = current === "light" ? Sun : current === "dark" ? Moon : SunMoon;
   return (
     <header className="sticky top-0 z-30 flex h-11 items-center gap-3 bg-aws-nav px-3 text-aws-nav-fg">
       <Link href="/" className="flex items-center gap-2 rounded-md px-1 py-1 hover:bg-aws-nav-hover">
@@ -65,7 +70,7 @@ function SiteHeader() {
         <Link href="/about" className="rounded-md px-2 py-1 text-sm hover:bg-aws-nav-hover">
           지원 범위
         </Link>
-        <button type="button" onClick={() => setTheme(next)} className="rounded-md p-1.5 hover:bg-aws-nav-hover" aria-label={`화면 테마 바꾸기 (현재: ${theme ?? "system"})`}>
+        <button type="button" onClick={() => setTheme(next)} className="rounded-md p-1.5 hover:bg-aws-nav-hover" aria-label={`화면 테마 바꾸기 (현재: ${current})`}>
           <Icon className="size-4" aria-hidden />
         </button>
       </nav>
@@ -127,7 +132,7 @@ function DashboardContent() {
   return (
     <SpaceBetween>
       {loadErrors.length > 0 && (
-        <Alert type="warning" header="일부 저장 데이터를 불러오지 못했습니다" onDismiss={dismissLoadErrors}>
+        <Alert type="warning" header="일부 저장 데이터 불러오기 실패" onDismiss={dismissLoadErrors}>
           <ul className="list-disc pl-5">
             {loadErrors.map((e, i) => (
               <li key={i}>{e}</li>
@@ -136,13 +141,13 @@ function DashboardContent() {
         </Alert>
       )}
       {saveStatus === "error" && <Alert type="error" header="저장 실패">{saveError}</Alert>}
-      {saveStatus === "unavailable" && <Alert type="warning">브라우저 저장소를 사용할 수 없어 새로고침하면 작업 내용이 사라집니다. 필요하면 JSON으로 내보내세요.</Alert>}
+      {saveStatus === "unavailable" && <Alert type="warning">브라우저 저장소를 쓸 수 없어 새로고침하면 작업 내용 사라짐. 필요하면 JSON으로 내보내기</Alert>}
 
       <PageHeader
         title="AWSP"
         // 실제 AWS를 쓰지 않는다는 안내는 각주로 접지 않고 늘 보이게 둔다 (글자열이 아닌 요소로 넘기면 첫 문장만 남기지 않는다)
         description={
-          <>{"AWS 콘솔과 비슷한 화면에서 네트워크와 서버를 직접 만들고 통신을 분석해 보는 학습용 시뮬레이터입니다. 실제 AWS 계정·자격 증명·요금을 쓰지 않으며, 모든 결과는 이 브라우저 안에서 계산되는 가상 결과입니다."}</>
+          <>{"AWS 콘솔과 비슷한 화면에서 네트워크와 서버를 직접 만들고 통신을 분석하는 학습용 시뮬레이터. 실제 AWS 계정·자격 증명·요금 미사용. 모든 결과는 이 브라우저 안에서 계산한 가상 결과"}</>
         }
       />
 
@@ -161,7 +166,7 @@ function DashboardContent() {
             <PageHeader
               title="내 샌드박스"
               counter={`(${projects.length})`}
-              description="샌드박스는 연습용 가상 AWS 환경입니다. 여러 개를 만들어 서로 영향 없이 따로 연습할 수 있습니다."
+              description="샌드박스: 연습용 가상 AWS 환경. 여러 개를 만들어 서로 영향 없이 따로 연습 가능"
               actions={
                 <>
                   <ButtonDropdown
@@ -217,7 +222,7 @@ function DashboardContent() {
           header={
             <ContainerHeader
               title="내 샌드박스"
-              description="샌드박스는 연습용 가상 AWS 환경입니다. 여러 개를 만들어 서로 영향 없이 따로 연습할 수 있습니다."
+              description="샌드박스: 연습용 가상 AWS 환경. 여러 개를 만들어 서로 영향 없이 따로 연습 가능"
               actions={
                 <>
                   <Button onClick={() => setImporting(true)}>가져오기</Button>
@@ -284,7 +289,7 @@ function CreateSandboxModal({ open, count, onClose, onCreate }: { open: boolean;
   const [error, setError] = useState<string | null>(null);
   const submit = () => {
     const n = name.trim() || `샌드박스 ${count + 1}`;
-    if (n.length > 20) return setError("이름은 20자 이하여야 합니다.");
+    if (n.length > 20) return setError("이름은 20자 이하로 입력");
     onCreate(n, description.trim(), mode);
     setName("");
     setDescription("");
@@ -313,8 +318,8 @@ function CreateSandboxModal({ open, count, onClose, onCreate }: { open: boolean;
           submit();
         }}
       >
-        <p className="text-aws-text-2">빈 가상 환경을 만듭니다. 기본 VPC도 없으므로 네트워크부터 직접 구성합니다.</p>
-        <FormField label="어떤 화면으로 시작할까요?" description="나중에 언제든 바꿀 수 있습니다. 두 화면은 같은 샌드박스를 보여 줍니다.">
+        <p className="text-aws-text-2">빈 가상 환경 생성. 기본 VPC가 없어 네트워크부터 직접 구성</p>
+        <FormField label="시작 화면" description="나중에 언제든 변경 가능. 두 화면 모두 같은 샌드박스 표시">
           <Tiles
             aria-label="시작 화면"
             columns={2}
@@ -328,13 +333,13 @@ function CreateSandboxModal({ open, count, onClose, onCreate }: { open: boolean;
                     쉬운 모드 <Badge color="green">처음이면 추천</Badge>
                   </span>
                 ),
-                description: "리소스를 끌어다 놓고 선으로 연결하는 그림 빌더입니다. 기본값이 자동으로 채워져 처음 배우기 좋습니다.",
+                description: "리소스를 끌어다 놓고 선으로 연결하는 그림 빌더. 기본값이 자동으로 채워져 처음 배우기에 적합",
                 image: <EasyModePreview />,
               },
               {
                 value: "console",
                 label: "심화 모드",
-                description: "AWS 콘솔처럼 메뉴와 양식으로 하나씩 설정합니다. 따라하기와 IAM·S3 같은 서비스는 이 화면에서 합니다.",
+                description: "AWS 콘솔처럼 메뉴와 양식으로 하나씩 설정. 따라하기와 IAM·S3 같은 서비스는 이 화면에서 진행",
                 image: <ConsoleModePreview />,
               },
             ]}
@@ -381,7 +386,7 @@ function PracticePicker({ onStartTopic, open }: { onStartTopic: (topicId: Tutori
             label: `따라하기 (${TUTORIAL_TOPIC_LIST.length})`,
             content: (
               <>
-                <WhoFor text="안내를 받으며 한 단계씩 만들어 봅니다. 주제를 고르면 빈 샌드박스가 만들어지고, 오른쪽 안내 패널이 할 일을 알려 주며 설정이 맞으면 '완료'로 표시합니다." />
+                <WhoFor text="안내를 받으며 한 단계씩 만들기. 주제를 고르면 빈 샌드박스가 생기고, 오른쪽 안내 패널이 할 일을 알려 주며 설정이 맞으면 '완료' 표시" />
                 <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {TUTORIAL_TOPIC_LIST.map((t) => (
                     <li
@@ -399,10 +404,10 @@ function PracticePicker({ onStartTopic, open }: { onStartTopic: (topicId: Tutori
                       <button
                         type="button"
                         onClick={() => onStartTopic(t.id as TutorialTopicId)}
-                        aria-label={`${t.title} 시작하기`}
+                        aria-label={`${t.title} 시작`}
                         className="inline-flex w-fit items-center gap-1 text-sm font-bold text-aws-link outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-aws-focus"
                       >
-                        시작하기 <ArrowRight className="size-4" aria-hidden />
+                        시작 <ArrowRight className="size-4" aria-hidden />
                       </button>
                     </li>
                   ))}
@@ -415,7 +420,7 @@ function PracticePicker({ onStartTopic, open }: { onStartTopic: (topicId: Tutori
             label: `실습 문제 (${LABS.length})`,
             content: (
               <>
-                <WhoFor text="목표만 보고 방법은 스스로 찾아봅니다. 실습을 시작하면 빈 샌드박스가 만들어지고, 단계별 목표의 완료 여부를 실제 설정과 분석 결과로 자동 판정합니다." />
+                <WhoFor text="목표만 보고 방법은 스스로 찾기. 실습을 시작하면 빈 샌드박스가 생기고, 단계별 목표의 완료 여부를 실제 설정과 분석 결과로 자동 판정" />
                 <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {LABS.map((lab) => (
                     <li key={lab.id} className="flex flex-col gap-2 rounded-xl border border-aws-border p-4" data-testid="lab-card">
@@ -428,7 +433,7 @@ function PracticePicker({ onStartTopic, open }: { onStartTopic: (topicId: Tutori
                       <p className="flex-1 text-[13px] text-aws-text-2">
                         <Brief text={lab.summary} minLength={0} />
                       </p>
-                      {lab.id === "lab-5-security" && <p className="text-xs text-aws-warning">문제를 찾아 고치는 실습이라 잘못된 구성이 미리 만들어집니다.</p>}
+                      {lab.id === "lab-5-security" && <p className="text-xs text-aws-warning">문제를 찾아 고치는 실습이라 잘못된 구성이 미리 만들어짐</p>}
                       <div className="flex flex-wrap gap-2">
                         <Button
                           onClick={() => {
@@ -459,7 +464,7 @@ function PracticePicker({ onStartTopic, open }: { onStartTopic: (topicId: Tutori
             label: `예시 구경하기 (${SAMPLES.length})`,
             content: (
               <>
-                <WhoFor text="직접 만들기 전에 완성된 구성을 먼저 둘러봅니다. 예시를 열면 구성이 모두 갖춰진 새 샌드박스가 만들어집니다." />
+                <WhoFor text="직접 만들기 전에 완성된 구성 먼저 둘러보기. 예시를 열면 구성이 모두 갖춰진 새 샌드박스 생성" />
                 <ul className="grid gap-4 md:grid-cols-3">
                   {SAMPLES.map((s) => (
                     <li key={s.id} className="flex flex-col gap-2 rounded-xl border border-aws-border p-4">
@@ -496,7 +501,7 @@ function QuickStart({ compact, onStart }: { compact: boolean; onStart: (topicId:
       <section aria-label="처음이라면" className="flex flex-wrap items-center gap-3 rounded-2xl border border-aws-link/30 bg-aws-info-bg px-5 py-3" data-testid="quick-start">
         <GraduationCap className="size-5 shrink-0 text-aws-link" aria-hidden />
         {/* 좁은 화면에서는 글이 한 줄에 네댓 글자로 눌리지 않도록 버튼을 다음 줄로 내린다 */}
-        <p className="min-w-0 flex-[1_1_16rem] text-[15px] text-aws-text">처음이라면 안내를 따라 첫 웹 서버를 만들어 보세요. 단계마다 할 일을 알려 줍니다.</p>
+        <p className="min-w-0 flex-[1_1_16rem] text-[15px] text-aws-text">처음이라면 안내를 따라 첫 웹 서버 만들기. 단계마다 할 일 안내</p>
         <Button variant="primary" onClick={() => onStart("first-web-server")}>
           첫 웹 서버 따라하기 시작
         </Button>

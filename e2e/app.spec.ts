@@ -71,7 +71,7 @@ async function buildPublicWebServer(page: Page) {
   // 인터넷 게이트웨이 생성 → 알림의 "VPC에 연결" → 연결
   await go(page, "#/vpc/igws/create");
   await page.getByRole("button", { name: "인터넷 게이트웨이 생성" }).click();
-  await page.locator("[data-sonner-toaster]").getByRole("button", { name: "VPC에 연결" }).click();
+  await page.getByTestId("console-flashbar").getByRole("button", { name: "VPC에 연결" }).click();
   await page.getByLabel("사용 가능한 VPC").selectOption({ index: 1 });
   await page.getByRole("button", { name: "인터넷 게이트웨이 연결" }).click();
   await expect(page.getByText("Attached").first()).toBeVisible();
@@ -103,13 +103,27 @@ test("첫 화면에는 미리 만든 프로젝트가 없고, 새 샌드박스는
   await page.goto("/");
   await expect(page.getByTestId("no-sandbox")).toContainText("아직 샌드박스가 없습니다");
   // 학습용 시뮬레이터 안내: 실제 AWS 계정·자격 증명·요금을 쓰지 않는다는 점을 제목 아래 설명과 바닥글에 보여 준다
-  await expect(page.getByText(/실제 AWS 계정·자격 증명·요금을 쓰지 않으며, 모든 결과는 이 브라우저 안에서 계산되는 가상 결과입니다/)).toBeVisible();
+  await expect(page.getByText(/실제 AWS 계정·자격 증명·요금 미사용\. 모든 결과는 이 브라우저 안에서 계산한 가상 결과/)).toBeVisible();
   await expect(page.locator("footer")).toContainText("실제 AWS 계정·자격 증명·리소스를 사용하지 않으며 요금이 발생하지 않습니다.");
   await createSandbox(page, "E2E 빈 샌드박스");
   await go(page, "#/vpc/vpcs");
   await expect(page.getByText("VPC 없음")).toBeVisible();
   await go(page, "#/ec2/instances");
   await expect(page.getByText("인스턴스 없음")).toBeVisible();
+});
+
+test("테마를 저장해 둔 뒤 첫 화면을 열어도 서버 HTML과 첫 렌더가 같아 하이드레이션 오류가 없다", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => {
+    if (m.type() === "error" && /hydrat|#418/i.test(m.text())) errors.push(m.text());
+  });
+  await page.goto("/");
+  await page.evaluate(() => window.localStorage.setItem("theme", "dark"));
+  await page.reload();
+  // 화면을 붙인 뒤에는 저장된 테마가 단추에 반영된다
+  await expect(page.getByRole("button", { name: "화면 테마 바꾸기 (현재: dark)" })).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test("콘솔 화면만으로 퍼블릭 웹 서버를 구성하고 Reachability Analyzer로 도달 가능을 확인한다", async ({ page }) => {
@@ -155,7 +169,7 @@ test("AWS처럼 잘못된 입력과 의존성 있는 삭제를 오류 코드로 
   // VPC에 연결된 인터넷 게이트웨이는 분리하기 전에는 삭제할 수 없다
   await go(page, "#/vpc/igws/create");
   await page.getByRole("button", { name: "인터넷 게이트웨이 생성" }).click();
-  await page.locator("[data-sonner-toaster]").getByRole("button", { name: "VPC에 연결" }).click();
+  await page.getByTestId("console-flashbar").getByRole("button", { name: "VPC에 연결" }).click();
   await page.getByLabel("사용 가능한 VPC").selectOption({ index: 1 });
   await page.getByRole("button", { name: "인터넷 게이트웨이 연결" }).click();
   await page.getByRole("button", { name: "작업" }).click();
@@ -280,7 +294,7 @@ test("리소스 설명 패널: 선택한 리소스의 설명·설정 도움말�
 test("튜토리얼은 '다음'을 눌러야 넘어가고, 화면도 자동으로 바뀌지 않으며, 안내 패널이 양식을 가리지 않고 강조가 양식 크기를 따라간다", async ({ page }) => {
   await createSandbox(page, "E2E 튜토리얼");
   const t = tutorial(page);
-  await t.start(/S3로 정적 웹 사이트 공개하기/);
+  await t.start(/S3 정적 웹 사이트 공개/);
   await t.next.click();
 
   // ① 버킷 만들기: 할 일을 마치기 전에는 '다음'이 잠겨 있고, 화면은 그대로다
@@ -461,7 +475,7 @@ test("NAT 인스턴스 튜토리얼: 안내대로 콘솔에서 따라 하면 모
   await main.getByRole("button", { name: "보안 그룹 생성" }).click();
   await t.finishStep();
 
-  await t.expectStep("③ NAT 인스턴스 시작하기");
+  await t.expectStep("③ NAT 인스턴스 시작");
   await t.moveToStep();
   await main.getByLabel("이름", { exact: true }).fill("nat-instance");
   await selectByText("서브넷", "public-a");
@@ -490,7 +504,7 @@ test("NAT 인스턴스 튜토리얼: 안내대로 콘솔에서 따라 하면 모
   await main.getByRole("button", { name: "변경 사항 저장" }).click();
   await t.finishStep();
 
-  await t.expectStep("⑥ 프라이빗 서버 시작하기");
+  await t.expectStep("⑥ 프라이빗 서버 시작");
   await t.moveToStep();
   await main.getByLabel("이름", { exact: true }).fill("worker-1");
   await selectByText("서브넷", "private-a");
@@ -500,7 +514,7 @@ test("NAT 인스턴스 튜토리얼: 안내대로 콘솔에서 따라 하면 모
   await expect(main.getByText("실행 중 (Running)").first()).toBeVisible({ timeout: 15_000 });
   await t.finishStep();
 
-  await t.expectStep("⑦ 프라이빗 서버 → 인터넷 분석하기");
+  await t.expectStep("⑦ 프라이빗 서버 → 인터넷 분석");
   await t.moveToStep();
   await main.getByLabel("소스 유형").selectOption("ec2");
   await selectByText("소스", "worker-1");
@@ -511,11 +525,11 @@ test("NAT 인스턴스 튜토리얼: 안내대로 콘솔에서 따라 하면 모
   await expect(page.getByTestId("analysis-steps")).toContainText("MASQUERADE");
   await t.finishStep();
 
-  await t.expectStep("⑧ 비용 비교하기");
+  await t.expectStep("⑧ 비용 비교");
   await t.moveToStep();
   await expect(page.getByTestId("nat-cost-comparison")).toContainText("지금 구성");
   await t.next.click();
-  await t.expectStep("NAT 인스턴스를 직접 구성했습니다");
+  await t.expectStep("NAT 인스턴스 구성 완료");
 });
 
 test("Lambda 튜토리얼: 함수를 만들어 테스트하고, 일정으로 호출되게 연결한 뒤 오류 경보를 만든다", async ({ page }) => {
@@ -523,9 +537,9 @@ test("Lambda 튜토리얼: 함수를 만들어 테스트하고, 일정으로 호
   await createSandbox(page, "E2E Lambda");
   const t = tutorial(page);
   const { main } = t;
-  await t.start(/Lambda를 일정에 따라 실행하기/);
+  await t.start(/Lambda 일정 실행/);
 
-  await t.expectStep("무엇을 만들까요?");
+  await t.expectStep("만들 구성");
   await t.next.click();
 
   // ① 함수 만들기 (새 실행 역할과 함께)
@@ -540,7 +554,7 @@ test("Lambda 튜토리얼: 함수를 만들어 테스트하고, 일정으로 호
 
   // ② 테스트 호출: 결과와 REPORT 로그
   // 함수를 만든 직후에는 이미 함수 화면(코드 탭)에 있으므로, 안내대로 테스트 탭을 연다
-  await t.expectStep("② 테스트 호출하기");
+  await t.expectStep("② 테스트 호출");
   await t.moveToStep();
   await main.getByRole("tab", { name: "테스트" }).click();
   await main.getByTestId("lambda-test").click();
@@ -577,7 +591,7 @@ test("Lambda 튜토리얼: 함수를 만들어 테스트하고, 일정으로 호
   for (let i = 0; i < 3 && !(await create.isVisible()); i++) await wizardNext.click();
   await create.click();
   await t.finishStep();
-  await t.expectStep("일정에 따라 실행되는 서버리스 함수를 만들었습니다");
+  await t.expectStep("일정 실행 서버리스 함수 완성");
 });
 
 test("서버리스 예시: 세 함수가 모두 성공하고, 테스트 이벤트가 EC2 중지 규칙과 일치한다", async ({ page }) => {
@@ -653,7 +667,7 @@ test("처음 온 사람: 첫 화면의 시작 버튼 하나로 따라하기가 �
   await expect(page).toHaveURL(/\/console\/proj-[^#]+#\/$/);
   const panel = page.getByTestId("tutorial-panel");
   await expect(panel).toBeVisible();
-  await expect(panel.getByRole("heading", { level: 3 })).toContainText("무엇을 만들까요?");
+  await expect(panel.getByRole("heading", { level: 3 })).toContainText("만들 구성");
 
   // 안내 글 속 용어는 밑줄을 긋고, 마우스를 올리면 한 줄 풀이를 보여 준다
   const term = panel.getByTestId("glossary-term").first();
@@ -667,5 +681,5 @@ test("처음 온 사람: 첫 화면의 시작 버튼 하나로 따라하기가 �
   await expect(bar).toContainText("VPC 만들기");
   await bar.getByTestId("next-step-go").click();
   await expect(page.getByRole("heading", { name: "VPC 생성", level: 1 })).toBeVisible();
-  await expect(bar).toContainText("지금 이 화면에서 하면 됩니다");
+  await expect(bar).toContainText("지금 이 화면에서 진행");
 });
