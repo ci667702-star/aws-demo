@@ -606,7 +606,7 @@ export function CreateAccessKeyPage({ id }: { id: string }) {
               <Button
                 iconLeft={<Download aria-hidden />}
                 onClick={() =>
-                  downloadTextFile(`${user?.name ?? "user"}_virtual_accessKeys.csv`, `Access key ID,Secret access key,Note\n${created.accessKeyId},${created.secretAccessKey},AWS Playground virtual key - does not work on AWS\n`, "text/csv")
+                  downloadTextFile(`${user?.name ?? "user"}_virtual_accessKeys.csv`, `Access key ID,Secret access key,Note\n${created.accessKeyId},${created.secretAccessKey},AWSP virtual key - does not work on AWS\n`, "text/csv")
                 }
               >
                 .csv 파일 다운로드 (가상 키)

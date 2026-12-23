@@ -165,24 +165,44 @@ describe("콘솔", () => {
   });
 });
 
-describe("쉽게 이해하기 안내", () => {
+describe("핵심 개념 안내", () => {
   it("처음에는 한 줄 요약만 보이고, 펼치면 해 볼 순서가 나오며, 펼친 상태를 기억한다", async () => {
     const p = createEmptyProject("안내");
     seedStore([p]);
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     const view = renderConsole(p.id, "#/vpc/subnets/create");
     const guide = await screen.findByTestId("page-guide");
-    const toggle = within(guide).getByRole("button", { name: /쉽게 이해하기: 서브넷/ });
+    const toggle = within(guide).getByRole("button", { name: /핵심 개념: 서브넷/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).toHaveTextContent(HELP_TOPICS.subnet.summary);
-    expect(within(guide).queryByText("이렇게 해 보세요")).not.toBeInTheDocument();
+    expect(within(guide).queryByText("진행 순서")).not.toBeInTheDocument();
 
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(within(guide).getByText("이렇게 해 보세요")).toBeInTheDocument();
+    expect(within(guide).getByText("진행 순서")).toBeInTheDocument();
 
     view.unmount();
     renderConsole(p.id, "#/vpc/subnets/create");
-    expect(within(await screen.findByTestId("page-guide")).getByRole("button", { name: /쉽게 이해하기: 서브넷/ })).toHaveAttribute("aria-expanded", "true");
+    expect(within(await screen.findByTestId("page-guide")).getByRole("button", { name: /핵심 개념: 서브넷/ })).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
+describe("상단 리전 표시", () => {
+  it("현재 리전(서울)과 서울만 지원한다는 안내를 보여 주고, 다른 리전을 고르는 항목은 없다", async () => {
+    const p = createEmptyProject("리전 테스트");
+    seedStore([p]);
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderConsole(p.id, "#/");
+    const trigger = await screen.findByTestId("region-menu");
+    expect(trigger).toHaveAccessibleName("리전: 아시아 태평양(서울) ap-northeast-2");
+    expect(trigger).toHaveTextContent("서울");
+    await user.click(trigger);
+    const menu = await screen.findByRole("menu");
+    const items = within(menu).getAllByRole("menuitemradio");
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveTextContent("아시아 태평양(서울)");
+    expect(items[0]).toHaveTextContent("ap-northeast-2");
+    expect(items[0]).toHaveAttribute("aria-checked", "true");
+    expect(menu).toHaveTextContent("이 시뮬레이터는 서울 리전만 지원");
   });
 });

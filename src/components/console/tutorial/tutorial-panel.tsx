@@ -92,7 +92,8 @@ function TodoList({ view }: { view: TutorialView }) {
               {t.note && <p className="text-[13px] text-aws-text-2">{t.note}</p>}
               {missing?.step === stepKey && missing.index === i && (
                 <p className="text-[13px] text-aws-warning" role="status">
-                  지금 화면에서는 이 항목을 찾지 못했습니다. 앞의 항목을 먼저 하거나 이 단계의 화면인지 확인하세요.
+                  
+                  지금 화면에서 이 항목을 찾지 못함. 앞 항목을 먼저 하거나 이 단계의 화면인지 확인
                 </p>
               )}
             </div>
@@ -149,12 +150,13 @@ function StepContent({ view }: { view: TutorialView }) {
           <Button variant="primary" iconRight={<ArrowRight aria-hidden />} onClick={() => navigate(view.expected!)} data-testid="tutorial-go">
             이 화면으로 이동
           </Button>
-          <p className="text-[13px] text-aws-text-2">밝게 표시된 메뉴를 눌러 직접 찾아가도 됩니다.</p>
+          <p className="text-[13px] text-aws-text-2">밝게 표시된 메뉴를 눌러 직접 찾아가도 됨</p>
         </div>
       )}
       {view.needsEarlierStep && (
         <p className="rounded-xl border border-aws-warning/40 bg-aws-warning-bg px-3 py-2 text-[14px] text-aws-text" role="status">
-          이 단계의 화면은 앞 단계에서 만든 리소스로 열립니다. 앞 단계를 먼저 마치세요.
+          
+          이 단계의 화면은 앞 단계에서 만든 리소스로 열림. 앞 단계를 먼저 마치기
         </p>
       )}
 
@@ -181,7 +183,13 @@ function StepContent({ view }: { view: TutorialView }) {
           data-testid="tutorial-status"
           data-done={view.done || undefined}
         >
-          {view.done ? "✓ 완료 · 다음을 눌러 계속하세요." : "저장하면 완료 여부를 확인합니다."}
+          {view.done ? (
+            <span className="inline-flex items-center gap-1.5">
+              <CircleCheck className="size-4 shrink-0" aria-hidden />완료. &apos;다음&apos;을 눌러 계속
+            </span>
+          ) : (
+            "저장하면 완료 여부 확인"
+          )}
         </p>
       )}
     </div>
@@ -227,14 +235,14 @@ function NavButtons({ view, compact }: { view: TutorialView; compact?: boolean }
         </Button>
       )}
       {view.locked && !view.isLast && (
-        <Button variant="link" onClick={() => store().next()} data-testid="tutorial-skip" title="이 단계를 하지 않고 넘어갑니다">
+        <Button variant="link" onClick={() => store().next()} data-testid="tutorial-skip" title="이 단계를 하지 않고 넘어가기">
           건너뛰기
         </Button>
       )}
       <Button
         variant="primary"
         disabled={view.locked}
-        title={view.locked ? "할 일을 마치면 누를 수 있습니다" : undefined}
+        title={view.locked ? "할 일을 마치면 누를 수 있음" : undefined}
         onClick={() => goNext(view)}
         className={cn(view.done && "pg-tour-ready")}
         data-testid="tutorial-next"
@@ -277,10 +285,10 @@ function SidePanel({ view }: { view: TutorialView }) {
             <span className="truncate">{view.tutorial.title}</span>
           </p>
           <div className="flex shrink-0 items-center">
-            <button type="button" className="rounded p-1.5 text-aws-text-2 hover:bg-aws-surface-2 hover:text-aws-text" aria-label="안내 접기" title="안내 접기 (오른쪽 아래 버튼으로 다시 엽니다)" onClick={() => store().setMinimized(true)}>
+            <button type="button" className="rounded p-1.5 text-aws-text-2 hover:bg-aws-surface-2 hover:text-aws-text" aria-label="안내 접기" title="안내 접기 (오른쪽 아래 버튼으로 다시 열기)" onClick={() => store().setMinimized(true)}>
               <Minimize2 className="size-4" aria-hidden />
             </button>
-            <button type="button" className="rounded p-1.5 text-aws-text-2 hover:bg-aws-surface-2 hover:text-aws-text" aria-label="따라하기 끝내기" title="따라하기 끝내기 (상단 '따라하기' 메뉴에서 이어서 할 수 있습니다)" onClick={() => store().stop()}>
+            <button type="button" className="rounded p-1.5 text-aws-text-2 hover:bg-aws-surface-2 hover:text-aws-text" aria-label="따라하기 끝내기" title="따라하기 끝내기 (상단 '따라하기' 메뉴에서 이어서 진행 가능)" onClick={() => store().stop()}>
               <X className="size-4" aria-hidden />
             </button>
           </div>

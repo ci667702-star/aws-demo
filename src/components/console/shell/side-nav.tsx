@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight, Home, Minus, Plus, Shapes, X } from "lucide-
 import Link from "next/link";
 import { cn } from "cn";
 import { useState } from "react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { glossaryMeaning } from "@/lib/docs/glossary";
 import { useGuidePrefs } from "@/lib/store/guide-prefs";
 import { useAnalysis } from "../analysis-context";
@@ -132,17 +133,22 @@ export function SideNav({ path, onNavigate, onClose }: { path: string; onNavigat
         )}
       </div>
       <div className="border-t border-aws-divider p-4">
-        <Link
-          href={`/projects/${projectId}`}
-          className="flex items-start gap-3 rounded-xl border border-aws-border p-3 hover:border-aws-link hover:bg-aws-surface-2"
-          data-tour="easy-mode-link"
-        >
-          <Shapes className="mt-0.5 size-5 shrink-0 text-aws-link" aria-hidden />
-          <span>
-            <span className="block text-sm font-bold text-aws-text">쉬운 모드로 보기</span>
-            <span className="block text-[13px] leading-snug text-aws-text-2">같은 샌드박스를 그림(캔버스)으로 끌어다 놓으며 설계합니다.</span>
-          </span>
-        </Link>
+        {/* 설명은 마우스를 올리면 보인다 (모든 화면에 늘 보이는 자리라 한 줄로 줄임) */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Link
+              href={`/projects/${projectId}`}
+              className="flex items-center gap-3 rounded-xl border border-aws-border px-3 py-2.5 hover:border-aws-link hover:bg-aws-surface-2"
+              data-tour="easy-mode-link"
+            >
+              <Shapes className="size-5 shrink-0 text-aws-link" aria-hidden />
+              <span className="text-sm font-bold text-aws-text">쉬운 모드로 보기</span>
+            </Link>
+          </TooltipTrigger>
+          <TooltipContent side="right" className="max-w-64">
+            같은 샌드박스를 그림(캔버스)으로 끌어다 놓으며 설계합니다.
+          </TooltipContent>
+        </Tooltip>
       </div>
     </nav>
   );

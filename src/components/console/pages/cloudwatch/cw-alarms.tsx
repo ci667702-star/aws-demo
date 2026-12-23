@@ -75,7 +75,7 @@ export function AlarmListPage() {
               title="경보"
               counter={`(${alarms.length})`}
               info={<InfoLink topic="cloudwatch-alarm" />}
-              description="지표가 정한 조건(예: CPU 70% 초과)을 넘으면 경보 상태가 됩니다. 상태가 바뀌면 콘솔 오른쪽 아래에 가상 알림이 뜹니다."
+              description="지표가 정한 조건(예: CPU 70% 초과)을 넘으면 경보 상태로 전환. 상태가 바뀌면 콘솔 위쪽 알림 표시줄에 가상 알림 표시"
               actions={
                 <>
                   <Button disabled={!selected.length} onClick={() => setDeleting(true)}>
@@ -265,8 +265,8 @@ function AlarmWizard({ initial, alarmId }: { initial: AlarmInput; alarmId?: stri
         </>
       )}
       {step === 2 && (
-        <Container header={<ContainerHeader title="알림" description="실제 AWS에서는 SNS 주제로 이메일·문자를 보냅니다. 이 시뮬레이터는 실제로 아무것도 보내지 않고 콘솔에 알림만 표시합니다." />}>
-          <Toggle checked={value.notify} onChange={(v) => set({ notify: v })} description="경보 상태가 ALARM이 되거나 OK로 돌아오면 화면 오른쪽 아래에 알림이 뜹니다 (콘솔을 열어 둔 동안).">
+        <Container header={<ContainerHeader title="알림" description="실제 AWS: SNS 주제로 이메일·문자 전송. 이 시뮬레이터: 외부 전송 없이 콘솔 알림만 표시" />}>
+          <Toggle checked={value.notify} onChange={(v) => set({ notify: v })} description="경보 상태가 ALARM이 되거나 OK로 돌아오면 화면 위쪽 알림 표시줄에 표시 (콘솔이 열려 있는 동안)">
             상태가 바뀌면 콘솔 알림 표시
           </Toggle>
         </Container>

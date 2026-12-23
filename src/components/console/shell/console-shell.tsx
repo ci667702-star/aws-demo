@@ -1,12 +1,13 @@
 "use client";
 
 import { ArrowRight, BookOpen, ChevronRight, GraduationCap, Loader2 } from "lucide-react";
+import Link from "next/link";
 import { cn } from "cn";
 import { Suspense, useEffect, useState } from "react";
-import { DISCLAIMER } from "@/components/app/brand";
 import { LazyBoundary, lazyGroup, preloadLazyGroupsWhenIdle } from "@/components/app/lazy";
 import { useProject } from "../console-context";
 import { useConsoleUi } from "../console-store";
+import { Flashbar } from "../flashbar";
 import { href, navigate, useHashLocation } from "../router";
 import { resolveRoute, type Crumb } from "../routes";
 import { serviceItemName } from "../service-names";
@@ -71,7 +72,7 @@ export function ConsoleShell() {
   }, [desktop, setNavOpen]);
 
   useEffect(() => {
-    document.title = `${route.title} · ${project.name} · AWS Playground`;
+    document.title = `${route.title} | ${project.name} | AWSP`;
   }, [route.title, project.name]);
 
   // 대시보드에서 실습을 시작하면 실습 패널을 연다 (#/?tools=labs)
@@ -121,6 +122,8 @@ export function ConsoleShell() {
           </>
         )}
         <main className="flex min-w-0 flex-1 flex-col" id="console-main">
+          {/* AWS 콘솔처럼 결과 알림은 본문 위쪽 알림 표시줄에 띄운다 (스크롤해도 위에 남는다) */}
+          <Flashbar className={cn("mx-auto w-full px-4 sm:px-6 lg:px-10", route.fullWidth ? "max-w-none" : "max-w-[1240px]")} />
           <div className={cn("mx-auto flex w-full flex-1 flex-col gap-5 px-4 py-6 sm:px-6 lg:px-10", route.fullWidth ? "max-w-none" : "max-w-[1240px]")}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Breadcrumbs crumbs={route.crumbs} />
@@ -143,8 +146,11 @@ export function ConsoleShell() {
               </LazyBoundary>
             </div>
           </div>
-          <footer className="border-t border-aws-border px-4 py-4 text-[13px] text-aws-text-2 sm:px-10">
-            {DISCLAIMER} 화면 구성은 학습을 위해 AWS 콘솔을 참고했으며 실제 AWS 서비스가 아닙니다.
+          <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-aws-border px-4 py-2.5 text-[12px] text-aws-text-2 sm:px-10" data-testid="console-footer">
+            <span>AWSP 학습용 가상 콘솔. 실제 AWS 계정·자격 증명·리소스 미사용, 요금 없음. 화면 구성은 학습을 위해 AWS 콘솔 참고</span>
+            <Link href="/about" className="ml-auto text-aws-link hover:underline">
+              지원 범위와 가정
+            </Link>
           </footer>
           {/* 아래 시트가 페이지 맨 아래 버튼을 가리지 않게 여백을 둔다 */}
           {tutorialShown && !wide && <div className="h-24 shrink-0" aria-hidden />}
@@ -201,7 +207,7 @@ function PageLoading() {
   return (
     <div className="pg-delayed-fade flex items-center justify-center gap-2 px-4 py-16 text-[15px] text-aws-text-2" role="status">
       <Loader2 className="size-4 animate-spin" aria-hidden />
-      화면을 불러오는 중…
+      화면 불러오는 중
     </div>
   );
 }
@@ -209,8 +215,8 @@ function PageLoading() {
 function PageLoadFailed({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-16 text-center" role="alert">
-      <p className="text-base font-bold text-aws-text">화면을 불러오지 못했습니다</p>
-      <p className="max-w-md text-[15px] text-aws-text-2">네트워크 연결을 확인한 뒤 다시 시도하세요. 계속 안 되면 페이지를 새로고침하세요. 샌드박스 내용은 그대로 저장되어 있습니다.</p>
+      <p className="text-base font-bold text-aws-text">화면 불러오기 실패</p>
+      <p className="max-w-md text-[15px] text-aws-text-2">네트워크 연결 확인 후 다시 시도. 계속 실패하면 페이지 새로고침. 샌드박스 내용은 그대로 저장됨</p>
       <button type="button" onClick={onRetry} className="rounded-full border-2 border-aws-link px-4 py-1.5 text-sm font-bold text-aws-link hover:bg-aws-info-bg">
         다시 시도
       </button>

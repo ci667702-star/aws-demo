@@ -1,10 +1,10 @@
 "use client";
 
 /** 구성 검사, 가상 비용 추정, 이벤트 기록 */
-import { CircleX, Info, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleX, Info, TriangleAlert } from "lucide-react";
 import { cn } from "cn";
 import { useMemo, useState } from "react";
-import { DEFAULT_COST_ASSUMPTIONS, estimateCost, isServiceCostType, resolveCostAssumptions, SERVICE_COST_LABEL, serviceCostPath, type ResolvedCostAssumptions } from "@/lib/engine/cost-engine";
+import { DEFAULT_COST_ASSUMPTIONS, estimateCost, isNoCostLine, isServiceCostType, resolveCostAssumptions, SERVICE_COST_LABEL, serviceCostPath, type CostLine, type ResolvedCostAssumptions } from "@/lib/engine/cost-engine";
 import { NatCostComparisonCard } from "@/components/docs/nat-cost-comparison";
 import { RESOURCE_TYPE_INFO, type CostAssumptions } from "@/lib/engine/resource-models";
 import { displayName } from "@/lib/engine/topology-engine";
@@ -18,6 +18,7 @@ import { href, resourceHref } from "../router";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
 import { Checkbox, SearchInput, SelectInput, TextInput } from "../ui/form";
+import { Footnote } from "../ui/footnote";
 import { Container, ContainerHeader, EmptyState, ExpandableSection, PageHeader, SpaceBetween } from "../ui/layout";
 import { InfoLink, ResourceLink } from "../ui/links";
 import { ResourceTable } from "../ui/table";
@@ -240,17 +241,61 @@ function NumberField({ label, value, max = 1_000_000, onCommit }: { label: strin
   );
 }
 
+function CostRow({ line }: { line: CostLine }) {
+  return (
+    <tr className="border-b border-aws-divider align-top">
+      <td className="px-3 py-2">
+        {isServiceCostType(line.resourceType) ? (
+          <>
+            <a className="font-mono text-[13px] break-all text-aws-link hover:underline" href={href(serviceCostPath(line.resourceType, line.resourceId))}>
+              {line.resourceName}
+            </a>
+            <span className="block text-xs text-aws-text-2">{SERVICE_COST_LABEL[line.resourceType]}</span>
+          </>
+        ) : (
+          <>
+            <ResourceLink id={line.resourceId} showName />
+            <span className="block text-xs text-aws-text-2">{RESOURCE_TYPE_INFO[line.resourceType].label}</span>
+          </>
+        )}
+      </td>
+      <td className="px-3 py-2 text-[13px] text-aws-text-2">
+        {line.items.length === 0 ? (
+          line.note
+        ) : (
+          <ul className="space-y-0.5">
+            {line.items.map((i) => (
+              <li key={i.label}>
+                {i.label}: {i.quantity.toLocaleString()} {i.unit} × {formatRate(i.rate)} = {formatMoney(i.amount)}
+              </li>
+            ))}
+            {line.note && <li>{line.note}</li>}
+          </ul>
+        )}
+      </td>
+      <td className="px-3 py-2 text-right font-mono">{formatMoney(line.subtotal)}</td>
+    </tr>
+  );
+}
+
 export function BillingPage() {
   const project = useProject();
   const run = useRunAction();
   const assumptions = resolveCostAssumptions(project);
   const report = useMemo(() => estimateCost(project, assumptions), [project, assumptions]);
+  // VPC·서브넷·보안 그룹처럼 리소스 자체에 비용이 없다고 가정한 줄은 같은 설명이 반복되므로 한 줄로 접어 둔다
+  const [showFree, setShowFree] = useState(false);
+  const freeLines = report.lines.filter(isNoCostLine);
+  const shownLines = report.lines.filter((l) => !isNoCostLine(l));
   const save = (patch: Partial<CostAssumptions>) => run("UpdateCostAssumptions", (p) => setCostAssumptions(p, { ...resolveCostAssumptions(p), ...patch }), { flashError: true });
   return (
     <SpaceBetween>
       <PageHeader title="가상 비용 추정" info={<InfoLink topic="billing" />} description="구성한 리소스로 계산한 교육용 월 비용 추정치입니다." />
       <Alert type="warning" header="실제 요금이 아닙니다">
-        이 값은 학습용 가정 단가로 계산한 가상 비용이며 실제 AWS 청구 금액이나 요금표가 아닙니다. 아래에서 가정값을 직접 바꿀 수 있습니다.
+        <span className="break-keep">
+          학습용 가정 단가로 계산한 가상 비용입니다.
+          <Footnote>실제 AWS 청구 금액이나 요금표가 아닙니다. 오른쪽 &lsquo;가정값&rsquo;에서 사용량과 단가를 직접 바꿀 수 있습니다.</Footnote>
+        </span>
       </Alert>
       <div className="grid gap-6 @3xl/main:grid-cols-[minmax(0,1fr)_340px]">
         <Container header={<ContainerHeader title="월 예상 가상 비용" description="리소스별 계산 내역" />}>
@@ -271,49 +316,41 @@ export function BillingPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {report.lines.map((line) => (
-                      <tr key={line.resourceId} className="border-b border-aws-divider align-top">
-                        <td className="px-3 py-2">
-                          {isServiceCostType(line.resourceType) ? (
-                            <>
-                              <a className="font-mono text-[13px] break-all text-aws-link hover:underline" href={href(serviceCostPath(line.resourceType, line.resourceId))}>
-                                {line.resourceName}
-                              </a>
-                              <span className="block text-xs text-aws-text-2">{SERVICE_COST_LABEL[line.resourceType]}</span>
-                            </>
-                          ) : (
-                            <>
-                              <ResourceLink id={line.resourceId} showName />
-                              <span className="block text-xs text-aws-text-2">{RESOURCE_TYPE_INFO[line.resourceType].label}</span>
-                            </>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-[13px] text-aws-text-2">
-                          {line.items.length === 0 ? (
-                            line.note
-                          ) : (
-                            <ul className="space-y-0.5">
-                              {line.items.map((i) => (
-                                <li key={i.label}>
-                                  {i.label}: {i.quantity.toLocaleString()} {i.unit} × {formatRate(i.rate)} = {formatMoney(i.amount)}
-                                </li>
-                              ))}
-                              {line.note && <li>{line.note}</li>}
-                            </ul>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-right font-mono">{formatMoney(line.subtotal)}</td>
-                      </tr>
+                    {shownLines.map((line) => (
+                      <CostRow key={line.resourceId} line={line} />
                     ))}
+                    {freeLines.length > 0 && (
+                      <tr className="border-b border-aws-divider">
+                        <td colSpan={2} className="px-3 py-2">
+                          <button
+                            type="button"
+                            aria-expanded={showFree}
+                            onClick={() => setShowFree(!showFree)}
+                            className="flex items-center gap-1.5 text-left text-[13px] font-bold text-aws-link hover:underline"
+                            data-testid="cost-free-toggle"
+                          >
+                            {showFree ? <ChevronDown className="size-4 shrink-0" aria-hidden /> : <ChevronRight className="size-4 shrink-0" aria-hidden />}
+                            리소스 자체에 비용이 없다고 가정한 리소스 {freeLines.length}개 {showFree ? "접기" : "보기"}
+                          </button>
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono">{formatMoney(0)}</td>
+                      </tr>
+                    )}
+                    {showFree && freeLines.map((line) => <CostRow key={line.resourceId} line={line} />)}
                   </tbody>
                 </table>
               </div>
             )}
-            <ul className="list-disc space-y-0.5 pl-5 text-xs text-aws-text-2">
-              {report.notes.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-            </ul>
+            <p className="text-xs text-aws-text-2">
+              계산 범위와 가정
+              <Footnote label="계산 범위와 가정 보기">
+                <ul className="list-disc space-y-0.5 pl-4">
+                  {report.notes.map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                </ul>
+              </Footnote>
+            </p>
             <NatCostComparisonCard project={project} assumptions={assumptions} />
           </SpaceBetween>
         </Container>

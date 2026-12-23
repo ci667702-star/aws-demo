@@ -35,7 +35,8 @@ describe("첫 화면: 어디서 시작할지", () => {
     renderWithProviders(<Dashboard />);
     const cards = screen.getAllByTestId("topic-card");
     expect(cards).toHaveLength(7);
-    await user.click(cards.find((c) => c.textContent?.includes("S3로 정적 웹 사이트 공개하기"))!);
+    const s3Card = cards.find((c) => c.textContent?.includes("S3 정적 웹 사이트 공개"))!;
+    await user.click(within(s3Card).getByRole("button", { name: "S3 정적 웹 사이트 공개 시작" }));
     await waitFor(() => expect(projects()).toHaveLength(1));
     expect(routerPush).toHaveBeenCalledWith(expect.stringMatching(/#\/\?tutorial=s3-static-site$/));
     // 다시 온 사람: 내 샌드박스가 위에 보이고, 시작 안내는 한 줄
@@ -50,7 +51,7 @@ describe("콘솔: 다음 할 일과 사이드 메뉴", () => {
     seedStore([p]);
     renderConsole(p.id, "#/?tutorial=first-web-server");
     const panel = await screen.findByTestId("tutorial-panel");
-    expect(within(panel).getByRole("heading", { name: "무엇을 만들까요?" })).toBeInTheDocument();
+    expect(within(panel).getByRole("heading", { name: "만들 구성" })).toBeInTheDocument();
     await waitFor(() => expect(window.location.hash).toBe("#/"));
   });
 
@@ -65,7 +66,7 @@ describe("콘솔: 다음 할 일과 사이드 메뉴", () => {
     expect(within(bar).getByTestId("next-step-go")).toHaveAttribute("href", "#/vpc/vpcs/create");
 
     await goTo("#/vpc/vpcs/create");
-    expect(await screen.findByText("지금 이 화면에서 하면 됩니다")).toBeInTheDocument();
+    expect(await screen.findByText("지금 이 화면에서 진행")).toBeInTheDocument();
 
     await user.click(within(screen.getByTestId("next-step-bar")).getByRole("button", { name: "다음 할 일 숨기기" }));
     expect(screen.queryByTestId("next-step-bar")).toBeNull();

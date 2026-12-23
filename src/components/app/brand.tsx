@@ -9,7 +9,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
       </span>
       {!compact && (
         <span className="flex flex-col leading-none">
-          <span className="text-sm font-semibold tracking-tight">AWS Playground</span>
+          <span className="text-sm font-semibold tracking-tight">AWSP</span>
           <span className="text-[10px] text-muted-foreground">학습용 시뮬레이터</span>
         </span>
       )}

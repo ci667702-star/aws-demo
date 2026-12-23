@@ -26,7 +26,7 @@ function writeOpen(topic: string, open: boolean) {
 }
 
 /**
- * 화면 위쪽의 "쉽게 이해하기" 안내.
+ * 화면 위쪽의 "핵심 개념" 안내.
  * 양식을 가리지 않도록 기본은 한 줄 요약만 보이고, 누르면 비유와 해 볼 순서가 펼쳐진다 (펼친 상태는 이 브라우저에 기억).
  */
 export function PageGuide({ topic }: { topic: string }) {
@@ -42,7 +42,7 @@ export function PageGuide({ topic }: { topic: string }) {
       <button type="button" onClick={toggle} aria-expanded={open} className={`flex w-full items-center gap-2.5 px-5 text-left ${open ? "py-3.5" : "py-2.5"}`}>
         <BookOpen className="size-5 shrink-0 text-aws-info" aria-hidden />
         <span className="min-w-0 flex-1 truncate text-[15px] text-aws-text">
-          <span className="font-bold">쉽게 이해하기: {t.title}</span>
+          <span className="font-bold">핵심 개념: {t.title}</span>
           {!open && <span className="text-aws-text-2"> — {t.summary}</span>}
         </span>
         {open ? <ChevronDown className="size-4 text-aws-text-2" aria-hidden /> : <ChevronRight className="size-4 text-aws-text-2" aria-hidden />}
@@ -56,14 +56,14 @@ export function PageGuide({ topic }: { topic: string }) {
             <p className="flex gap-2 rounded-xl bg-aws-surface px-4 py-3">
               <Lightbulb className="mt-1 size-4 shrink-0 text-aws-warning" aria-hidden />
               <span>
-                <span className="font-bold">비유로 보면 </span>
+                <span className="font-bold">비유: </span>
                 <GlossaryText text={t.analogy} limit={2} />
               </span>
             </p>
           )}
           {t.steps && (
             <div>
-              <p className="mb-1 text-sm font-bold text-aws-text-2">이렇게 해 보세요</p>
+              <p className="mb-1 text-sm font-bold text-aws-text-2">진행 순서</p>
               <ol className="list-decimal space-y-0.5 pl-6">
                 {t.steps.map((s, i) => (
                   <li key={i}>{s}</li>
